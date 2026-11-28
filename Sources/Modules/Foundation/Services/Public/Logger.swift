@@ -608,13 +608,12 @@ public enum Logger {
             exceptionString = "\(exception.descriptor) (\(exception.code))\n\(format(userInfo: userInfo))"
         }
 
-        let text =
-            """
-            \n\(header)
-            \(sender).\(functionName)() [\(lineNumber)]\(elapsedTime)
-            \(exceptionString)
-            \(footer)\n
-            """
+        let text = """
+        \n\(header)
+        \(sender).\(functionName)() [\(lineNumber)]\(elapsedTime)
+        \(exceptionString)
+        \(footer)\n
+        """
 
         log(
             text,

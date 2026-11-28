@@ -117,7 +117,7 @@ See [`bootstrap.sh`](Sources/Resources/bootstrap.sh) for details. To set things 
 
 #### 0. Add the AppSubsystem Package Dependency
 
-AppSubsystem is distributed as a Swift package. Add it to your project using [Swift Package Manager](https://docs.swift.org/swiftpm/documentation/packagemanagerdocs/).
+AppSubsystem is distributed as a Swift package. Add it to your project using [Swift Package Manager](https://docs.swift.org/latest/documentation/packagemanagerdocs/).
 
 #### 1. Remove the Existing `@main` Entry Point
 

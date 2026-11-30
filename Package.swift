@@ -19,15 +19,15 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/grantbrooksgoodman/alert-kit",
-            branch: "main"
+            exact: "8.0.3"
         ),
         .package(
             url: "https://github.com/grantbrooksgoodman/component-kit",
-            branch: "main"
+            exact: "5.0.7"
         ),
         .package(
             url: "https://github.com/grantbrooksgoodman/translator",
-            branch: "main"
+            exact: "9.2.2"
         ),
     ],
     targets: [

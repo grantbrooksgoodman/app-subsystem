@@ -33,12 +33,12 @@ public final class QuickViewer: NSObject, QLPreviewControllerDataSource, @precon
     // MARK: - Types
 
     private final class PreviewItem: NSObject, QLPreviewItem {
-        // MARK: - Properties
+        /* MARK: Properties */
 
         var previewItemTitle: String?
         var previewItemURL: URL?
 
-        // MARK: - Init
+        /* MARK: Init */
 
         init(
             title: String? = nil,
@@ -52,10 +52,62 @@ public final class QuickViewer: NSObject, QLPreviewControllerDataSource, @precon
     // MARK: - Properties
 
     private var filePaths = [String]()
-    private var previewItemTitle: String?
     private var _onDismiss: (() -> Void)?
+    private var previewItemTitle: String?
 
-    // MARK: - Preview
+    // MARK: - QLPreviewControllerDataSource Conformance
+
+    public func numberOfPreviewItems(
+        in controller: QLPreviewController
+    ) -> Int {
+        filePaths.count
+    }
+
+    public func previewController(
+        _ controller: QLPreviewController,
+        previewItemAt index: Int
+    ) -> QLPreviewItem {
+        guard let filePath = filePaths.itemAt(index) else {
+            return PreviewItem()
+        }
+
+        let amendedPath = filePath
+            .removingOccurrences(
+                of: [
+                    "file:///",
+                    "file://",
+                    "file:/",
+                ]
+            )
+
+        return PreviewItem(
+            title: previewItemTitle,
+            url: URL(filePath: amendedPath)
+        )
+    }
+
+    // MARK: - QLPreviewControllerDelegate Conformance
+
+    public func previewControllerDidDismiss(
+        _ controller: QLPreviewController
+    ) {
+        StatusBar.restoreStyle()
+
+        _onDismiss?()
+        _onDismiss = nil
+    }
+
+    // MARK: - Methods
+
+    /// Registers a closure to execute when the preview is dismissed.
+    ///
+    /// The closure is called once and then cleared. Calling this
+    /// method again replaces any previously registered closure.
+    ///
+    /// - Parameter perform: The closure to execute on dismissal.
+    public func onDismiss(_ perform: @escaping () -> Void) {
+        _onDismiss = perform
+    }
 
     /// Presents a QuickLook preview for the files at the given paths.
     ///
@@ -103,39 +155,9 @@ public final class QuickViewer: NSObject, QLPreviewControllerDataSource, @precon
             StatusBar.overrideStyle(.lightContent)
         }
 
-        coreUI.present(previewController, embedded: embedded)
-    }
-
-    // MARK: - On Dismiss
-
-    /// Registers a closure to execute when the preview is dismissed.
-    ///
-    /// The closure is called once and then cleared. Calling this
-    /// method again replaces any previously registered closure.
-    ///
-    /// - Parameter perform: The closure to execute on dismissal.
-    public func onDismiss(_ perform: @escaping () -> Void) {
-        _onDismiss = perform
-    }
-
-    // MARK: - QLPreviewControllerDataSource Conformance
-
-    public func numberOfPreviewItems(in controller: QLPreviewController) -> Int {
-        filePaths.count
-    }
-
-    public func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
-        guard let filePath = filePaths.itemAt(index) else { return PreviewItem() }
-        let amendedPath = filePath.removingOccurrences(of: ["file:///", "file://", "file:/"])
-        return PreviewItem(title: previewItemTitle, url: URL(filePath: amendedPath))
-    }
-
-    // MARK: - QLPreviewControllerDelegate Conformance
-
-    public func previewControllerDidDismiss(_ controller: QLPreviewController) {
-        StatusBar.restoreStyle()
-
-        _onDismiss?()
-        _onDismiss = nil
+        coreUI.present(
+            previewController,
+            embedded: embedded
+        )
     }
 }

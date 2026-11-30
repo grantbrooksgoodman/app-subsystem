@@ -286,7 +286,7 @@ public final class Build: @unchecked Sendable {
         reachability = try? Reachability()
         try? reachability?.startNotifier()
 
-        Task.background { @MainActor in
+        Task(priority: .background) { @MainActor in
             await listenForForcedUpdateStatusChanges()
         }
     }

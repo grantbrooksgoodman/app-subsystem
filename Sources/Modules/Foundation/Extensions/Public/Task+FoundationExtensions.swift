@@ -53,20 +53,6 @@ public extension Task {
 }
 
 public extension Task where Failure == Error {
-    /// Runs an operation on a background-priority task, optionally
-    /// after a delay.
-    @discardableResult
-    static func background(
-        delayedBy duration: Duration = .zero,
-        @_implicitSelfCapture operation: @escaping @Sendable () async throws -> Success
-    ) -> Task {
-        Task(priority: .background) {
-            guard duration != .zero else { return try await operation() }
-            try await Task<Never, Never>.sleep(nanoseconds: .init(duration.timeInterval * 1_000_000_000))
-            return try await operation()
-        }
-    }
-
     /// Runs an operation after the given delay.
     @discardableResult
     static func delayed(

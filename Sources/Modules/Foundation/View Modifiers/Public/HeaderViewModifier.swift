@@ -105,7 +105,7 @@ private struct HeaderViewModifier: ViewModifier {
         self.centerItem = centerItem
         self.rightItem = rightItem
         // TODO: I don't think we need to do this anymore.
-        self.attributes = UIApplication.isFullyV26Compatible && usesV26Attributes ? .init(
+        self.attributes = usesV26Attributes ? .init(
             appearance: attributes.appearance.backgroundColor == .navigationBarBackground ||
                 attributes.appearance == .themed ?
                 .custom(backgroundColor: .clear) :
@@ -124,9 +124,7 @@ private struct HeaderViewModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .if(
-                UIApplication.isFullyV26Compatible && usesInlineDisplayMode
-            ) { content in
+            .if(usesInlineDisplayMode) { content in
                 inlineNavigationBody(for: content)
                     .ifLet(popGestureAction) { content, popGestureAction in
                         content.popGesture(
@@ -296,9 +294,9 @@ public extension View {
     /// Applies a configurable header to the view, with support for
     /// leading, center, and trailing items.
     ///
-    /// When the app is fully iOS 26 compatible, the header uses an
-    /// inline navigation bar with toolbar items. Otherwise, it falls
-    /// back to a custom ``HeaderView``.
+    /// By default, the header uses an inline navigation bar with
+    /// toolbar items. When `usesInlineDisplayMode` is `false`, it
+    /// uses a custom ``HeaderView`` instead.
     ///
     /// - Parameters:
     ///   - leftItem: The button displayed on the leading edge.
@@ -310,15 +308,13 @@ public extension View {
     ///   - popGestureAction: A closure to execute when the user
     ///     performs a pop gesture.
     ///   - embedsInNavigationWindow: Whether the inline navigation
-    ///     bar is hosted in a ``NavigationWindow`` of its own when
-    ///     the app is fully iOS 26 compatible. Pass `false` when the
-    ///     view already sits inside a navigation container, such as
-    ///     a `NavigationStack`, so the header styles that container's
-    ///     bar – and keeps its back button – instead of nesting a
-    ///     second one. The default is `true`.
+    ///     bar is hosted in a ``NavigationWindow`` of its own. Pass
+    ///     `false` when the view already sits inside a navigation
+    ///     container, such as a `NavigationStack`, so the header
+    ///     styles that container's bar – and keeps its back button
+    ///     – instead of nesting a second one. The default is `true`.
     ///   - usesInlineDisplayMode: Whether to use an inline
-    ///     navigation bar when the app is fully iOS 26 compatible.
-    ///     The default is `true`.
+    ///     navigation bar. The default is `true`.
     ///   - usesV26Attributes: Whether to adapt the attributes for
     ///     iOS 26. The default is `true`.
     func header(

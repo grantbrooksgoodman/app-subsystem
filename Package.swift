@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 
 /* Native */
 import PackageDescription
@@ -8,7 +8,7 @@ import PackageDescription
 let package = Package(
     name: "AppSubsystem",
     platforms: [
-        .iOS(.v18),
+        .iOS(.v26),
     ],
     products: [
         .library(

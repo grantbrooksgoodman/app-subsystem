@@ -95,6 +95,8 @@ private final class _RootWindowScene: NSObject, UIGestureRecognizerDelegate {
 
     // MARK: - Properties
 
+    private let windowProvider: WindowProviding = WindowProvider()
+
     @SharedEvent(\.rootViewTapped) private var rootViewTapped
     @SharedEvent(\.themedViewAppearanceChanged) private var themedViewAppearanceChanged
 
@@ -104,7 +106,9 @@ private final class _RootWindowScene: NSObject, UIGestureRecognizerDelegate {
         _ scene: UIScene,
         rootView: any View
     ) -> UIWindow {
-        guard let windowScene = scene as? UIWindowScene else { return .init() }
+        guard let windowScene = scene as? UIWindowScene else {
+            return windowProvider.makeWindow()
+        }
 
         // Root window
 
@@ -119,8 +123,8 @@ private final class _RootWindowScene: NSObject, UIGestureRecognizerDelegate {
 
         // Root overlay window
 
-        let rootOverlayWindow: UIWindow = UIApplication.iOS27IsAvailable ? UIWindow() : PassthroughWindow(windowScene: windowScene)
-        if UIApplication.iOS27IsAvailable {
+        let rootOverlayWindow: UIWindow = UIApplication.iOS28IsAvailable ? windowProvider.makeWindow() : PassthroughWindow(windowScene: windowScene)
+        if UIApplication.iOS28IsAvailable {
             rootOverlayWindow.frame = RootOverlayView.fallbackFrame
         }
 
@@ -191,4 +195,17 @@ private final class _RootWindowScene: NSObject, UIGestureRecognizerDelegate {
         rootViewTapped.send()
         return false
     }
+}
+
+@MainActor
+private protocol WindowProviding {
+    func makeWindow() -> UIWindow
+}
+
+// Creating a window without a scene through a protocol
+// witness avoids the initializer's deprecation warning.
+private struct WindowProvider: WindowProviding {
+    // NIT: FIXME at a later date.
+    @available(iOS, deprecated: 26.0)
+    func makeWindow() -> UIWindow { .init() }
 }

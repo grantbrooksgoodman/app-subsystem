@@ -89,10 +89,6 @@ final class MailComposer: UIViewController, @preconcurrency MFMailComposeViewCon
             )
         }
 
-        if !UIApplication.isFullyV26Compatible {
-            StatusBar.overrideStyle(.lightContent)
-        }
-
         coreUI.present(composeController)
     }
 

@@ -45,9 +45,6 @@ extension FoundationConstants.CGFloats {
         static let capsuleMessageLabelHorizontalPadding: CGFloat = 5
         static let capsuleMessageLabelVerticalPadding: CGFloat = 5
 
-        static let capsuleOverlayStrokeColorOpacity: CGFloat = 0.2
-        static let capsuleOverlayStrokeLineWidth: CGFloat = 1
-
         static let capsulePrimaryHorizontalPadding: CGFloat = 20
         static let capsuleSecondaryHorizontalPadding: CGFloat = 16
         static let capsuleVerticalPadding: CGFloat = 10
@@ -57,7 +54,7 @@ extension FoundationConstants.CGFloats {
         static let capsuleShadowX: CGFloat = 0
         static let capsuleShadowY: CGFloat = 6
 
-        static let iOS27SpringAnimationSpeed: CGFloat = 1.5
+        static let iOS28SpringAnimationSpeed: CGFloat = 1.5
 
         static let topAppearanceEdgePadding: CGFloat = 30
         static let topAppearanceEdgeYOffset: CGFloat = 20
@@ -72,7 +69,6 @@ extension FoundationConstants.Colors {
         static let capsuleShadowColor: Color = .black
 
         static let capsuleMessageLabelForeground: Color = .gray
-        static let capsuleOverlayStroke: Color = .gray
 
         static let defaultErrorColor: Color = .red
         static let defaultInfoColor: Color = .init(uiColor: .systemBlue)

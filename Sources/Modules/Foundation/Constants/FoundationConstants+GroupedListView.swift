@@ -7,7 +7,6 @@
 
 /* Native */
 import Foundation
-import UIKit
 
 // MARK: - CGFloat
 
@@ -15,8 +14,7 @@ extension FoundationConstants.CGFloats {
     enum GroupedListView {
         /* MARK: Properties */
 
-        @MainActor
-        static let cornerRadius: CGFloat = UIApplication.isFullyV26Compatible ? 20 : 10
+        static let cornerRadius: CGFloat = 20
 
         static let dividerAlternateLeadingPadding: CGFloat = 60
         static let dividerLeadingPadding: CGFloat = 20

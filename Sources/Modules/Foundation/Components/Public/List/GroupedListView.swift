@@ -112,7 +112,7 @@ public struct GroupedListView: View {
                                         .leading,
                                         rows[index].imageView == nil ? Floats.dividerLeadingPadding : Floats.dividerAlternateLeadingPadding
                                     )
-                                    .if(UIApplication.isFullyV26Compatible) { $0.padding(.trailing, Floats.dividerTrailingPadding) },
+                                    .padding(.trailing, Floats.dividerTrailingPadding),
                                 alignment: .bottom
                             )
                     }

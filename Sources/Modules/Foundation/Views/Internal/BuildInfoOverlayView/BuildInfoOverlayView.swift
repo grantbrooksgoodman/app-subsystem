@@ -54,7 +54,7 @@ struct BuildInfoOverlayView: View {
             statsView
             buildInfoButton
         }
-        .if(UIApplication.iOS26IsAvailable && !UIApplication.iOS27IsAvailable) {
+        .if(!UIApplication.iOS28IsAvailable) {
             $0
                 .fixedSize()
                 .background { TouchProxy() }

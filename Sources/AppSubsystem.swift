@@ -210,9 +210,7 @@ public enum AppSubsystem {
 
         @Persistent(.isGlassTintingEnabled) var isGlassTintingEnabled: Bool?
 
-        if !UIApplication.isFullyV26Compatible {
-            isGlassTintingEnabled = false
-        } else if !_build.isDeveloperModeEnabled {
+        if !_build.isDeveloperModeEnabled {
             isGlassTintingEnabled = true
         }
 

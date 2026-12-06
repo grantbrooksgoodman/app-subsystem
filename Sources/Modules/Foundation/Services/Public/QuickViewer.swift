@@ -151,10 +151,6 @@ public final class QuickViewer: NSObject, QLPreviewControllerDataSource, @precon
         filePaths = paths
         previewItemTitle = title
 
-        if !UIApplication.isFullyV26Compatible {
-            StatusBar.overrideStyle(.lightContent)
-        }
-
         coreUI.present(
             previewController,
             embedded: embedded

@@ -338,8 +338,6 @@ else
             </array>
         </dict>
     </dict>
-    <key>UIDesignRequiresCompatibility</key>
-    <false/>
     <key>UILaunchStoryboardName</key>
     <string>LaunchScreen</string>
     <key>UISupportedInterfaceOrientations</key>

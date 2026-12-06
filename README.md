@@ -91,7 +91,7 @@ AppSubsystem is organized around several key concepts:
 
 | Platform | Minimum Version |
 | --- | --- |
-| iOS | 18.0 |
+| iOS | 26.0 |
 
 ---
 
@@ -236,8 +236,6 @@ The `Info.plist` must include all the keys shown below. Scene configuration valu
             </array>
         </dict>
     </dict>
-    <key>UIDesignRequiresCompatibility</key>
-    <false/>
     <key>UILaunchStoryboardName</key>
     <string>LaunchScreen</string>
     <key>UISupportedInterfaceOrientations</key>
@@ -1088,4 +1086,4 @@ AppSubsystem builds on three companion packages:
 
 ---
 
-&copy; NEOTechnica Corporation. All rights reserved.
+© NEOTechnica Corporation. All rights reserved.

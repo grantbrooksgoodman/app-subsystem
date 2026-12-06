@@ -26,7 +26,6 @@ struct DevModeMenuReducer: Reducer {
         case viewDisappeared
 
         case actionRowTapped(DevModeAction)
-        case backHeaderItemTapped
         case destinationRowTapped(path: [String])
         case disableDeveloperModeRowTapped
         case doneHeaderItemTapped
@@ -101,10 +100,6 @@ struct DevModeMenuReducer: Reducer {
         case let .actionRowTapped(devModeAction):
             devModeAction.perform()
             return .task { .refreshActions }
-
-        case .backHeaderItemTapped:
-            guard !state.navigationPath.isEmpty else { return .none }
-            state.navigationPath.removeLast()
 
         case let .destinationRowTapped(path):
             state.pages[path] = DevModeMenuReducer.groups(for: path)

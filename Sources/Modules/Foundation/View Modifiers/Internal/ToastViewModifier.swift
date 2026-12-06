@@ -37,12 +37,12 @@ private struct ToastViewModifier: ViewModifier {
                 toastView
             }
             .animation(
-                .spring().speed(UIApplication.iOS27IsAvailable ? Floats.iOS27SpringAnimationSpeed : 1),
+                .spring().speed(UIApplication.iOS28IsAvailable ? Floats.iOS28SpringAnimationSpeed : 1),
                 value: toast
             )
             .onChange(of: toast) { oldValue, newValue in
                 present()
-                guard UIApplication.iOS27IsAvailable,
+                guard UIApplication.iOS28IsAvailable,
                       appearanceEdge == nil,
                       let toast = oldValue ?? newValue else { return }
                 appearanceEdge = toast.type.appearanceEdge ?? appearanceEdge
@@ -87,7 +87,7 @@ private struct ToastViewModifier: ViewModifier {
     private func dismiss() {
         withAnimation { toast = nil }
         // TODO: Audit this.
-//        if UIApplication.iOS27IsAvailable {
+//        if UIApplication.iOS28IsAvailable {
         Task.delayed(by: .seconds(1)) { @MainActor in
             Toast.hide()
         }
@@ -126,7 +126,7 @@ private struct ToastViewModifier: ViewModifier {
 
     @ViewBuilder
     private func withOffset(_ toastView: some View) -> some View {
-        if UIApplication.iOS27IsAvailable {
+        if UIApplication.iOS28IsAvailable {
             toastView
                 .padding(appearanceEdge == .top ? .top : .bottom, padding(toast))
         } else {

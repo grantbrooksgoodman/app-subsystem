@@ -45,7 +45,7 @@ public extension Toast {
         @SharedState(\.rootViewToast) var rootViewToast
         @SharedState(\.rootViewToastAction) var rootViewToastAction
 
-        return UIApplication.iOS27IsAvailable ?
+        return UIApplication.iOS28IsAvailable ?
             !isHidden :
             (
                 rootViewToast != nil ||
@@ -147,7 +147,7 @@ public extension Toast {
         @SharedState(\.rootViewToast) var rootViewToast
         @SharedState(\.rootViewToastAction) var rootViewToastAction
 
-        guard UIApplication.iOS27IsAvailable else {
+        guard UIApplication.iOS28IsAvailable else {
             rootViewToast = nil
             rootViewToastAction = nil
             return
@@ -263,7 +263,7 @@ public extension Toast {
             return
         }
 
-        guard UIApplication.iOS27IsAvailable else {
+        guard UIApplication.iOS28IsAvailable else {
             rootViewToast = toast
             rootViewToastAction = onTap
             return

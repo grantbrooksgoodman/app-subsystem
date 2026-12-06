@@ -119,8 +119,8 @@ private final class _RootWindowScene: NSObject, UIGestureRecognizerDelegate {
 
         // Root overlay window
 
-        let rootOverlayWindow: UIWindow = UIApplication.iOS27IsAvailable ? UIWindow() : PassthroughWindow(windowScene: windowScene)
-        if UIApplication.iOS27IsAvailable {
+        let rootOverlayWindow: UIWindow = UIApplication.iOS28IsAvailable ? UIWindow() : PassthroughWindow(windowScene: windowScene)
+        if UIApplication.iOS28IsAvailable {
             rootOverlayWindow.frame = RootOverlayView.fallbackFrame
         }
 

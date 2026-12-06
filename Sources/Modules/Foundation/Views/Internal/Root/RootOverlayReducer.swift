@@ -82,7 +82,7 @@ struct RootOverlayReducer: Reducer {
         case .viewAppeared:
             return .fireAndForget { @MainActor in
                 rootWindowService.startRaisingWindow()
-                guard UIApplication.iOS27IsAvailable else { return }
+                guard UIApplication.iOS28IsAvailable else { return }
                 rootWindowService.addKeyboardAppearanceObservers()
             }
 

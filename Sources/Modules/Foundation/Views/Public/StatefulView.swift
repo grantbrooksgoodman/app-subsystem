@@ -33,6 +33,10 @@ import SwiftUI
 ///
 /// State transitions animate with an opacity crossfade.
 public struct StatefulView: View {
+    // MARK: - Constants Accessors
+
+    private typealias Floats = FoundationConstants.CGFloats.ForcedUpdateModalPageView
+
     // MARK: - Types
 
     /// The current state of a ``StatefulView``.
@@ -54,7 +58,8 @@ public struct StatefulView: View {
     private let exceptionRetryHandler: (() -> Void)?
     private let progressPageViewBackgroundColor: Color
 
-    @Binding private var viewState: ViewState
+    @Binding
+    private var viewState: ViewState
 
     // MARK: - Init
 
@@ -83,7 +88,7 @@ public struct StatefulView: View {
         self.content = content
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     public var body: some View {
         Group {
@@ -91,7 +96,10 @@ public struct StatefulView: View {
             case let .error(exception):
                 FailurePageView(
                     .init(
-                        initialState: .init(exception, retryHandler: exceptionRetryHandler),
+                        initialState: .init(
+                            exception,
+                            retryHandler: exceptionRetryHandler
+                        ),
                         reducer: FailurePageReducer()
                     )
                 )
@@ -104,8 +112,12 @@ public struct StatefulView: View {
                 ProgressPageView(backgroundColor: progressPageViewBackgroundColor)
             }
         }
-        .transition(.opacity.animation(.easeIn(
-            duration: FoundationConstants.CGFloats.ForcedUpdateModalPageView.transitionAnimationDuration
-        )))
+        .transition(
+            .opacity.animation(
+                .easeIn(
+                    duration: Floats.transitionAnimationDuration
+                )
+            )
+        )
     }
 }

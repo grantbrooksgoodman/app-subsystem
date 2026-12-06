@@ -17,6 +17,8 @@ extension UIColor: @MainActor EncodedHashable {
 }
 
 public extension UIColor {
+    // MARK: - Init
+
     /// Creates a color object using the specified RGB/hexadecimal code.
     ///
     /// - Parameters:
@@ -60,25 +62,48 @@ public extension UIColor {
         )
     }
 
+    // MARK: - Methods
+
     /// Returns a darker variant of the color, adjusted by the given
     /// percentage.
-    func darker(by percentage: CGFloat = 30) -> UIColor? {
+    func darker(
+        by percentage: CGFloat = 30
+    ) -> UIColor? {
         adjust(by: -1 * abs(percentage))
     }
 
     /// Returns a lighter variant of the color, adjusted by the
     /// given percentage.
-    func lighter(by percentage: CGFloat = 30) -> UIColor? {
+    func lighter(
+        by percentage: CGFloat = 30
+    ) -> UIColor? {
         adjust(by: abs(percentage))
     }
 
+    // MARK: - Auxiliary
+
     private func adjust(by percentage: CGFloat) -> UIColor? {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-        guard getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return nil }
+        guard getRed(
+            &red,
+            green: &green,
+            blue: &blue,
+            alpha: &alpha
+        ) else { return nil }
+
         return .init(
-            red: min(red + percentage / 100, 1),
-            green: min(green + percentage / 100, 1),
-            blue: min(blue + percentage / 100, 1),
+            red: min(
+                red + percentage / 100,
+                1
+            ),
+            green: min(
+                green + percentage / 100,
+                1
+            ),
+            blue: min(
+                blue + percentage / 100,
+                1
+            ),
             alpha: alpha
         )
     }

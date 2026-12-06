@@ -43,7 +43,11 @@ import Foundation
 /// ```swift
 /// // Throwing: callers share the result or the error.
 /// let profiles = Coalescer<UserID, Profile, Exception>()
-/// let profile = try await profiles(userID) { try await loadProfile(userID) }
+/// let profile = try await profiles(
+///     userID
+/// ) { () async throws(Exception) -> Profile in
+///     try await loadProfile(userID)
+/// }
 ///
 /// // Non-throwing: the operation cannot fail, so neither can the call.
 /// let counts = Coalescer<UserID, Int, Never>()
@@ -330,13 +334,11 @@ public actor Coalescer<Key: Hashable & Sendable, Output: Sendable, Failure: Erro
                 operation
             )
 
-            lanes[key] = Lane(
+            return lanes[key] = Lane(
                 id: started.id,
                 task: started.task,
                 waiters: [waiterID: waiter]
             )
-
-            return
         }
 
         switch policy {

@@ -12,28 +12,24 @@ import SwiftUI
 /* Proprietary */
 import Translator
 
-// MARK: - Foundation Constants
-
 enum FoundationConstants {
-    /* MARK: CGFloat */
+    // MARK: - CGFloat
 
     enum CGFloats {}
 
-    /* MARK: Color */
+    // MARK: - Color
 
     enum Colors {}
 
-    /* MARK: String */
+    // MARK: - String
 
     enum Strings {}
 }
 
-// MARK: - Included Keys
-
 // TODO: Investigate duplicate ID behavior and theorize potential solutions.
 
 public extension CacheDomain {
-    /* MARK: Properties */
+    // MARK: - Properties
 
     /// The cache domain for localized string lookups.
     static let localization: CacheDomain = .init(
@@ -66,7 +62,7 @@ public extension CacheDomain {
         clear: clearSquareIconImageCache
     )
 
-    /* MARK: Methods */
+    // MARK: - Methods
 
     private static func clearAppIconImageCache() {
         Task { @MainActor in
@@ -184,6 +180,16 @@ public extension StoredItemKey {
 }
 
 extension PersistentStorageKey {
+    static let breadcrumbsCaptureEnabled: PersistentStorageKey = .init("breadcrumbsCaptureEnabled")
+    static let breadcrumbsCaptureHistory: PersistentStorageKey = .init("breadcrumbsCaptureHistory")
+    static let breadcrumbsCaptureSavesToPhotos: PersistentStorageKey = .init("breadcrumbsCaptureSavesToPhotos")
+    static let currentThemeID: PersistentStorageKey = .init("currentThemeID")
+    static let hidesBuildInfoOverlay: PersistentStorageKey = .init("hidesBuildInfoOverlay")
+    static let isDeveloperModeEnabled: PersistentStorageKey = .init("isDeveloperModeEnabled")
+    static let isGlassTintingEnabled: PersistentStorageKey = .init("isGlassTintingEnabled")
+    static let isTimebombActive: PersistentStorageKey = .init("isTimebombActive")
+    static let pendingThemeID: PersistentStorageKey = .init("pendingThemeID")
+
     static let subsystemKeys: [PersistentStorageKey] = [
         .breadcrumbsCaptureEnabled,
         .breadcrumbsCaptureHistory,
@@ -197,15 +203,6 @@ extension PersistentStorageKey {
         .translationArchive,
     ]
 
-    static let breadcrumbsCaptureEnabled: PersistentStorageKey = .init("breadcrumbsCaptureEnabled")
-    static let breadcrumbsCaptureHistory: PersistentStorageKey = .init("breadcrumbsCaptureHistory")
-    static let breadcrumbsCaptureSavesToPhotos: PersistentStorageKey = .init("breadcrumbsCaptureSavesToPhotos")
-    static let currentThemeID: PersistentStorageKey = .init("currentThemeID")
-    static let hidesBuildInfoOverlay: PersistentStorageKey = .init("hidesBuildInfoOverlay")
-    static let isDeveloperModeEnabled: PersistentStorageKey = .init("isDeveloperModeEnabled")
-    static let isGlassTintingEnabled: PersistentStorageKey = .init("isGlassTintingEnabled")
-    static let isTimebombActive: PersistentStorageKey = .init("isTimebombActive")
-    static let pendingThemeID: PersistentStorageKey = .init("pendingThemeID")
     static let translationArchive: PersistentStorageKey = .init("translationArchive")
 }
 

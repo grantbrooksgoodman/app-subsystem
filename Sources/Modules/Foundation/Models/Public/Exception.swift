@@ -29,9 +29,11 @@ import Foundation
 ///
 /// ## Error Codes
 ///
-/// Every exception carries a ``code`` derived from a SHA-256 hash of
-/// its descriptor. This produces a short, deterministic identifier
-/// that remains stable across builds for any given descriptor string.
+/// Every exception carries a ``code`` derived from a SHA-256 hash.
+/// An exception created from a descriptor hashes that descriptor; an
+/// exception created from an error hashes the error's
+/// `staticIdentifier`. This produces a short, deterministic
+/// identifier that remains stable across builds for any given input.
 /// You can also supply a static code through the `userInfo` dictionary
 /// when you need a fixed value.
 ///
@@ -67,7 +69,9 @@ public struct Exception: Equatable, Exceptionable, Swift.Error, @unchecked Senda
 
     // MARK: - Properties
 
-    /// A short, deterministic error code derived from the descriptor.
+    /// A short, deterministic error code derived from the descriptor
+    /// or, for an exception created from an error, from that error's
+    /// `staticIdentifier`.
     public let code: String
 
     /// A Boolean value that indicates whether this exception should be
@@ -171,7 +175,11 @@ public struct Exception: Equatable, Exceptionable, Swift.Error, @unchecked Senda
         let errorCode = (userInfo?[UserInfo.staticErrorCode.rawValue] as? String) ?? descriptor.errorCode
         code = errorCode
 
-        self.isReportable = isReportable ?? AppSubsystem.delegates.exceptionMetadata?.isReportable(errorCode) ?? true
+        self.isReportable = isReportable ?? AppSubsystem
+            .delegates
+            .exceptionMetadata?
+            .isReportable(errorCode) ?? true
+
         self.metadata = metadata
         self.userInfo = userInfo?.isEmpty == false ? userInfo!.withCapitalizedKeys : nil
 
@@ -233,10 +241,17 @@ public struct Exception: Equatable, Exceptionable, Swift.Error, @unchecked Senda
         let errorCode = error.staticIdentifier.errorCode
         code = errorCode
 
-        self.isReportable = isReportable ?? AppSubsystem.delegates.exceptionMetadata?.isReportable(errorCode) ?? true
+        self.isReportable = isReportable ?? AppSubsystem
+            .delegates
+            .exceptionMetadata?
+            .isReportable(errorCode) ?? true
+
         self.metadata = metadata
 
-        var concatenatedUserInfo: [String: Any] = error.userInfo.filter { $0.key != UserInfo.nsLocalizedDescription.rawValue }
+        var concatenatedUserInfo: [String: Any] = error
+            .userInfo
+            .filter { $0.key != UserInfo.nsLocalizedDescription.rawValue }
+
         concatenatedUserInfo[UserInfo.nsErrorCode.rawValue] = error.code
         concatenatedUserInfo[UserInfo.nsErrorDomain.rawValue] = error.domain
 
@@ -255,6 +270,38 @@ public struct Exception: Equatable, Exceptionable, Swift.Error, @unchecked Senda
         self.underlyingExceptions = underlyingExceptions?.isEmpty == false ? underlyingExceptions!.unique.filter { $0 != self } : nil
     }
 
+    // MARK: - Equatable Conformance
+
+    public static func == (
+        left: Exception,
+        right: Exception
+    ) -> Bool {
+        let sameCode = left.code == right.code
+        let sameDescriptor = left.descriptor == right.descriptor
+        let sameIsReportable = left.isReportable == right.isReportable
+        let sameMetadata = AnyHashable(left.metadata) == AnyHashable(right.metadata)
+        let sameUnderlyingExceptions = left.underlyingExceptions == right.underlyingExceptions
+
+        let leftStringBasedUserInfo = left.userInfo?.compactMapValues { $0 as? String }
+        let rightStringBasedUserInfo = right.userInfo?.compactMapValues { $0 as? String }
+
+        let leftNonStringBasedUserInfoCount = (left.userInfo?.count ?? 0) - (leftStringBasedUserInfo?.count ?? 0)
+        let rightNonStringBasedUserInfoCount = (right.userInfo?.count ?? 0) - (rightStringBasedUserInfo?.count ?? 0)
+
+        let sameStringBasedUserInfo = leftStringBasedUserInfo == rightStringBasedUserInfo
+        let sameNonStringBasedUserInfoCount = leftNonStringBasedUserInfoCount == rightNonStringBasedUserInfoCount
+
+        guard sameCode,
+              sameDescriptor,
+              sameIsReportable,
+              sameMetadata,
+              sameUnderlyingExceptions,
+              sameStringBasedUserInfo,
+              sameNonStringBasedUserInfoCount else { return false }
+
+        return true
+    }
+
     // MARK: - Append
 
     /// Returns a new exception with the given entries merged into its
@@ -267,7 +314,10 @@ public struct Exception: Equatable, Exceptionable, Swift.Error, @unchecked Senda
     ///
     /// - Returns: A new exception with the merged user info.
     public func appending(userInfo: [String: Any]) -> Exception {
-        guard !userInfo.isEmpty else { return self }
+        guard !userInfo.isEmpty else {
+            return self
+        }
+
         guard var currentUserInfo = self.userInfo,
               !currentUserInfo.isEmpty else {
             return .init(
@@ -342,40 +392,13 @@ public struct Exception: Equatable, Exceptionable, Swift.Error, @unchecked Senda
     public func isEqual(toAny in: [AppException]) -> Bool {
         !`in`.filter { $0.errorCode == code }.isEmpty
     }
-
-    // MARK: - Equatable Conformance
-
-    public static func == (left: Exception, right: Exception) -> Bool {
-        let sameCode = left.code == right.code
-        let sameDescriptor = left.descriptor == right.descriptor
-        let sameIsReportable = left.isReportable == right.isReportable
-        let sameMetadata = AnyHashable(left.metadata) == AnyHashable(right.metadata)
-        let sameUnderlyingExceptions = left.underlyingExceptions == right.underlyingExceptions
-
-        let leftStringBasedUserInfo = left.userInfo?.compactMapValues { $0 as? String }
-        let rightStringBasedUserInfo = right.userInfo?.compactMapValues { $0 as? String }
-
-        let leftNonStringBasedUserInfoCount = (left.userInfo?.count ?? 0) - (leftStringBasedUserInfo?.count ?? 0)
-        let rightNonStringBasedUserInfoCount = (right.userInfo?.count ?? 0) - (rightStringBasedUserInfo?.count ?? 0)
-
-        let sameStringBasedUserInfo = leftStringBasedUserInfo == rightStringBasedUserInfo
-        let sameNonStringBasedUserInfoCount = leftNonStringBasedUserInfoCount == rightNonStringBasedUserInfoCount
-
-        guard sameCode,
-              sameDescriptor,
-              sameIsReportable,
-              sameMetadata,
-              sameUnderlyingExceptions,
-              sameStringBasedUserInfo,
-              sameNonStringBasedUserInfoCount else { return false }
-
-        return true
-    }
 }
 
 private extension String {
     var errorCode: String {
-        guard !isEmpty else { return "0000" }
+        guard !isEmpty else {
+            return "0000"
+        }
 
         let stopWords: Set = [
             "a",
@@ -397,8 +420,16 @@ private extension String {
             options: .regularExpression
         ).lowercased()
 
-        let dataDigest = SHA256.hash(data: Data(lettersOnly.utf8))
-        let hexString = dataDigest.map { String(format: "%02x", $0) }.joined()
+        let hexString = SHA256
+            .hash(data: Data(lettersOnly.utf8))
+            .map {
+                String(
+                    format: "%02x",
+                    $0
+                )
+            }
+            .joined()
+
         return (hexString.prefix(2) + hexString.suffix(2)).uppercased()
     }
 }

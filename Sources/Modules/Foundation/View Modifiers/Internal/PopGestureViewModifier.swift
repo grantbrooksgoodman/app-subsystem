@@ -18,13 +18,10 @@ private struct PopGestureViewModifier: ViewModifier {
 
     private let action: () -> Void
 
-    @State private var didAppear = false
-
     // MARK: - Init
 
     init(_ action: @escaping () -> Void) {
         self.action = action
-        didAppear = false
     }
 
     // MARK: - Body
@@ -47,7 +44,9 @@ private struct PopGestureViewModifier: ViewModifier {
 }
 
 extension View {
-    func popGesture(_ action: @escaping (() -> Void)) -> some View {
+    func popGesture(
+        _ action: @escaping (() -> Void)
+    ) -> some View {
         modifier(PopGestureViewModifier(action))
     }
 }

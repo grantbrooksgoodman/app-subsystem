@@ -30,7 +30,9 @@ private struct OnShakeViewModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear()
-            .onReceive(notificationCenter.publisher(for: UIDevice.deviceDidShakeNotification)) { _ in
+            .onReceive(
+                notificationCenter.publisher(for: UIDevice.deviceDidShakeNotification)
+            ) { _ in
                 action()
             }
     }
@@ -59,7 +61,9 @@ public extension View {
     /// Performs an action when the user shakes the device.
     ///
     /// - Parameter action: The closure to execute on shake.
-    func onShake(perform action: @escaping () -> Void) -> some View {
+    func onShake(
+        perform action: @escaping () -> Void
+    ) -> some View {
         modifier(OnShakeViewModifier(action: action))
     }
 }

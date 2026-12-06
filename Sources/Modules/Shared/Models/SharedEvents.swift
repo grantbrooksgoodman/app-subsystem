@@ -29,7 +29,7 @@ import Foundation
 /// @SharedEvent(\.sessionDidExpire) private var sessionDidExpire
 /// ```
 ///
-/// Each dependency scope resolves its own container, so tests can call
+/// The container is a scoped dependency, so tests can call
 /// ``DependencyValues/resetSharedValues()`` to isolate shared events:
 ///
 /// ```swift

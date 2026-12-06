@@ -17,13 +17,11 @@ struct RootOverlayView: View {
 
     // MARK: - Properties
 
-    @StateObject private var viewModel: ViewModel<RootOverlayReducer>
-
-    // MARK: - Computed Properties
-
     static let fallbackFrame: CGRect = {
         @Dependency(\.uiApplication.mainWindow) var mainWindow: UIWindow?
-        guard let mainWindow else { return .zero }
+        guard let mainWindow else {
+            return .zero
+        }
 
         let size: CGSize = .init(
             width: Floats.fallbackFrameWidth,
@@ -34,9 +32,16 @@ struct RootOverlayView: View {
         var yOrigin = mainWindow.bounds.maxY - (size.height + Floats.fallbackFrameOperand)
 
         if mainWindow.safeAreaInsets.bottom > 0 {
-            xOrigin = mainWindow.bounds.maxX - max(size.width + mainWindow.safeAreaInsets.right, Floats.fallbackFrameWidth)
+            xOrigin = mainWindow.bounds.maxX - max(
+                size.width + mainWindow.safeAreaInsets.right,
+                Floats.fallbackFrameWidth
+            )
+
             yOrigin = mainWindow.bounds.maxY - max(
-                size.height + max(mainWindow.safeAreaInsets.bottom, Floats.fallbackFrameYOriginSafeAreaInsetsOperand),
+                size.height + max(
+                    mainWindow.safeAreaInsets.bottom,
+                    Floats.fallbackFrameYOriginSafeAreaInsetsOperand
+                ),
                 Floats.fallbackFrameYOriginMaxYOperand
             )
         }
@@ -48,6 +53,9 @@ struct RootOverlayView: View {
             height: size.height
         )
     }()
+
+    @StateObject
+    private var viewModel: ViewModel<RootOverlayReducer>
 
     // MARK: - Bindings
 
@@ -93,7 +101,7 @@ struct RootOverlayView: View {
         )
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
         contentView

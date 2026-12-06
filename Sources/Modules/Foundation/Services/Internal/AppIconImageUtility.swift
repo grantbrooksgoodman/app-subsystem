@@ -43,13 +43,27 @@ final class AppIconImageUtility {
 
     private func getLocalAppIconImage() -> UIImage? {
         @Dependency(\.mainBundle) var mainBundle: Bundle
-        func upscale(_ image: UIImage, by scaleFactor: CGFloat) -> UIImage? {
+        func upscale(
+            _ image: UIImage,
+            by scaleFactor: CGFloat
+        ) -> UIImage? {
             guard let input = CIImage(image: image),
                   let coreImageFilter = CIFilter(name: "CILanczosScaleTransform") else { return nil }
 
-            coreImageFilter.setValue(input, forKey: kCIInputImageKey)
-            coreImageFilter.setValue(scaleFactor, forKey: kCIInputScaleKey)
-            coreImageFilter.setValue(1.0, forKey: kCIInputAspectRatioKey)
+            coreImageFilter.setValue(
+                input,
+                forKey: kCIInputImageKey
+            )
+
+            coreImageFilter.setValue(
+                scaleFactor,
+                forKey: kCIInputScaleKey
+            )
+
+            coreImageFilter.setValue(
+                1.0,
+                forKey: kCIInputAspectRatioKey
+            )
 
             let coreImageContext = CIContext()
             guard let outputImage = coreImageFilter.outputImage,
@@ -71,11 +85,14 @@ final class AppIconImageUtility {
 
         guard let iconsDictionary = mainBundle.infoDictionary?["CFBundleIcons"] as? [String: Any],
               let primaryIcon = iconsDictionary["CFBundlePrimaryIcon"] as? [String: Any],
-              let iconFiles = primaryIcon["CFBundleIconFiles"] as? [String] else { return nil }
-
-        let images = iconFiles.compactMap(UIImage.init(named:))
-        guard let largestImage = images.max(by: { $0.pixelCount < $1.pixelCount }),
-              let upscaledImage = upscale(largestImage, by: 2) else { return nil }
+              let iconFiles = primaryIcon["CFBundleIconFiles"] as? [String],
+              let largestImage = iconFiles
+                  .compactMap(UIImage.init(named:))
+                  .max(by: { $0.pixelCount < $1.pixelCount }),
+              let upscaledImage = upscale(
+                  largestImage,
+                  by: 2
+              ) else { return nil }
 
         cachedLocalAppIconImage = upscaledImage
         return upscaledImage
@@ -138,23 +155,32 @@ final class AppIconImageUtility {
                     error == nil ? .init(
                         "Failed to resolve standard resolution image.",
                         metadata: .init(sender: Self.self)
-                    ) : .init(error, metadata: .init(sender: Self.self))
+                    ) : .init(
+                        error,
+                        metadata: .init(sender: Self.self)
+                    )
                 ))
             }
 
-            urlSession.dataTask(with: highResolutionURL) { data, _, error in
+            urlSession.dataTask(
+                with: highResolutionURL
+            ) { data, _, error in
                 guard let image = data.flatMap(UIImage.init(data:)) else {
                     return completion(.failure(
                         error == nil ? .init(
                             "Failed to resolve high resolution image.",
                             metadata: .init(sender: Self.self)
-                        ) : .init(error, metadata: .init(sender: Self.self))
+                        ) : .init(
+                            error,
+                            metadata: .init(sender: Self.self)
+                        )
                     ))
                 }
 
                 Task { @MainActor in
                     self.cachedRemoteAppIconImage = image
                 }
+
                 return completion(.success(image))
             }.resume()
         }.resume()

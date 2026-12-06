@@ -22,14 +22,7 @@ struct TranslationDelegate: AlertKit.TranslationDelegate {
 
     private init() {}
 
-    // MARK: - Register with Dependencies
-
-    static func registerWithDependencies() {
-        @Dependency(\.alertKitConfig) var alertKitConfig: AlertKit.Config
-        alertKitConfig.registerTranslationDelegate(TranslationDelegate())
-    }
-
-    // MARK: - AKTranslationDelegate Conformance
+    // MARK: - AlertKit.TranslationDelegate Conformance
 
     func getTranslations(
         _ inputs: [TranslationInput],
@@ -48,5 +41,12 @@ struct TranslationDelegate: AlertKit.TranslationDelegate {
             hud: hudConfigTuple,
             timeout: (timeoutConfig.duration, timeoutConfig.returnsInputsOnFailure)
         )
+    }
+
+    // MARK: - Register with Dependencies
+
+    static func registerWithDependencies() {
+        @Dependency(\.alertKitConfig) var alertKitConfig: AlertKit.Config
+        alertKitConfig.registerTranslationDelegate(TranslationDelegate())
     }
 }

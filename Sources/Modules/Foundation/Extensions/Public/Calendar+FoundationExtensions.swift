@@ -72,10 +72,12 @@ public extension Calendar {
             byAdding: .init(component),
             value: plural ? 2 : 1,
             to: currentDate
-        ) else { return nil }
-        let interval = date.timeIntervalSince(currentDate)
-        guard let string = formatter.string(from: interval) else { return nil }
-        return string.removingOccurrences(of: [plural ? "2" : "1"]).trimmingWhitespace
+        ),
+            let string = formatter.string(from: date.timeIntervalSince(currentDate)) else { return nil }
+
+        return string
+            .removingOccurrences(of: [plural ? "2" : "1"])
+            .trimmingWhitespace
     }
 }
 

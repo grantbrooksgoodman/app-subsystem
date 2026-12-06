@@ -18,7 +18,9 @@ extension CoreKit: AlertKit.PresentationDelegate {
     /// All alert controllers currently presented in the app.
     public var presentedAlertControllers: [UIAlertController] {
         @Dependency(\.uiApplication) var uiApplication: UIApplication
-        return uiApplication.presentedViewControllers.compactMap { $0 as? UIAlertController }
+        return uiApplication
+            .presentedViewControllers
+            .compactMap { $0 as? UIAlertController }
     }
 
     // MARK: - Methods

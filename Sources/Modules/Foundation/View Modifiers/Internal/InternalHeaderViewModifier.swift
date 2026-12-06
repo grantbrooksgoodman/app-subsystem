@@ -10,10 +10,6 @@ import Foundation
 import SwiftUI
 
 private struct HeaderViewModifier: ViewModifier {
-    // MARK: - Constants Accessors
-
-    private typealias Floats = FoundationConstants.CGFloats.HeaderView
-
     // MARK: - Properties
 
     private let attributes: HeaderView.Attributes
@@ -57,15 +53,10 @@ private struct HeaderViewModifier: ViewModifier {
             content
             Spacer(minLength: 0)
         }
-        .frame(
-            maxWidth: .infinity,
-            maxHeight: .infinity
-        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .toolbar(.hidden, for: .navigationBar)
         .ifLet(popGestureAction) { body, popGestureAction in
-            body.popGesture(
-                popGestureAction
-            )
+            body.popGesture(popGestureAction)
         }
     }
 }

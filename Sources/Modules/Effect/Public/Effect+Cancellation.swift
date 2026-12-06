@@ -92,7 +92,10 @@ public extension Effect {
         cancelInFlight: Bool = false
     ) -> Self {
         .run { send in
-            await withTaskCancellation(id: id, cancelInFlight: cancelInFlight) {
+            await withTaskCancellation(
+                id: id,
+                cancelInFlight: cancelInFlight
+            ) {
                 await operation(send)
             }
         }
@@ -106,8 +109,14 @@ public extension Effect {
     ///   - cancelInFlight: When `true`, any previously running effect with
     ///     the same identifier is cancelled before this one starts.
     ///     Defaults to `false`.
-    func cancellable(id: Any.Type, cancelInFlight: Bool = false) -> Self {
-        cancellable(id: ObjectIdentifier(id), cancelInFlight: cancelInFlight)
+    func cancellable(
+        id: Any.Type,
+        cancelInFlight: Bool = false
+    ) -> Self {
+        cancellable(
+            id: ObjectIdentifier(id),
+            cancelInFlight: cancelInFlight
+        )
     }
 }
 
@@ -142,7 +151,10 @@ public func withTaskCancellation<T: Sendable>(
     if cancelInFlight { await internalCancellableTasks.cancel(id: id) }
 
     let task = Task { await operation() }
-    await internalCancellableTasks.insert(task, at: id)
+    await internalCancellableTasks.insert(
+        task,
+        at: id
+    )
 
     let value = await withTaskCancellationHandler {
         await task.value
@@ -150,7 +162,11 @@ public func withTaskCancellation<T: Sendable>(
         task.cancel()
     }
 
-    await internalCancellableTasks.remove(task, at: id)
+    await internalCancellableTasks.remove(
+        task,
+        at: id
+    )
+
     return value
 }
 
@@ -217,17 +233,7 @@ actor CancellableTasks {
 
     var storage: [InternalCancelID: Set<AnyTask>] = [:]
 
-    // MARK: - Computed Properties
-
-    var count: Int {
-        storage.count
-    }
-
     // MARK: - Methods
-
-    func exists(at id: AnyHashable) -> Bool {
-        storage[InternalCancelID(id: id)] != nil
-    }
 
     func cancel(id: AnyHashable) {
         let cancelID = InternalCancelID(id: id)
@@ -239,8 +245,7 @@ actor CancellableTasks {
         _ task: Task<some Any, some Any>,
         at id: AnyHashable
     ) {
-        let cancelID = InternalCancelID(id: id)
-        storage[cancelID, default: []].insert(AnyTask(task))
+        storage[InternalCancelID(id: id), default: []].insert(AnyTask(task))
     }
 
     func remove(

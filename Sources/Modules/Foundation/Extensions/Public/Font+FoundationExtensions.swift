@@ -40,7 +40,7 @@ public extension Font {
         }
     }
 
-    // MARK: - Functions
+    // MARK: - Methods
 
     /// Returns an SF UI Text font with the given style and point
     /// size.

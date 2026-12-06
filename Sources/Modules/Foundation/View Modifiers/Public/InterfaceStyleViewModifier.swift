@@ -38,18 +38,21 @@ private struct InterfaceStyleViewModifier: ViewModifier {
             .onAppear { overrideStyle() }
             .if(restoreOnDisappear) {
                 $0.onDisappear {
-                    core.ui.overrideUserInterfaceStyle(ThemeService.currentTheme.style)
+                    core
+                        .ui
+                        .overrideUserInterfaceStyle(ThemeService.currentTheme.style)
                 }
             }
     }
 
-    // MARK: - Auxiliary Methods
+    // MARK: - Auxiliary
 
     private func overrideStyle() {
         guard uiApplication.applicationState == .active else {
             Task.delayed(by: .milliseconds(100)) { @MainActor in
                 overrideStyle()
             }
+
             return
         }
 

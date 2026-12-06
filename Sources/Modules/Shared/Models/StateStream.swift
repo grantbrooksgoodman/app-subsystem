@@ -96,7 +96,9 @@ public final class StateStream<Value: Sendable>: Sendable {
     ///
     /// The stream finishes when the `StateStream` deallocates.
     public var changes: AsyncStream<Value> {
-        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+        AsyncStream(
+            bufferingPolicy: .bufferingNewest(1)
+        ) { continuation in
             let id = UUID()
 
             continuation.onTermination = { [weak self] _ in

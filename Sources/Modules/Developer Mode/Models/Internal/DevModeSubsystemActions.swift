@@ -36,39 +36,6 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
 
         // MARK: - Standard Actions
 
-        private static var changeThemeAction: DevModeAction {
-            let themeActions: [DevModeAction] = MainActor.assumeIsolated {
-                let currentThemeHash = ThemeService.currentTheme.encodedHash
-                return UITheme.allCases.map { uiTheme in
-                    let isCurrentTheme = uiTheme.encodedHash == currentThemeHash
-                    return .init(
-                        title: uiTheme.name,
-                        iconConfiguration: .init(
-                            backgroundColor: isCurrentTheme ? .green : .gray,
-                            overlay: .symbol(name: isCurrentTheme ? "checkmark" : "paintpalette.fill")
-                        )
-                    ) {
-                        guard !isCurrentTheme else { return }
-                        Task { @MainActor in
-                            ThemeService.setTheme(
-                                uiTheme,
-                                checkStyle: false
-                            )
-                        }
-                    }
-                }
-            }
-
-            return .init(
-                title: "Change Theme",
-                iconConfiguration: .init(
-                    backgroundColor: .green,
-                    overlay: .symbol(name: "eye.fill")
-                ),
-                destination: themeActions
-            )
-        }
-
         private static let eraseContentAndSettingsAction: DevModeAction = {
             @Sendable
             func perform(
@@ -79,13 +46,13 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                 eraseTemporaryDirectory: Bool = false
             ) {
                 @Dependency(\.coreKit) var core: CoreKit
+                @Dependency(\.userDefaults) var defaults: UserDefaults
 
                 if clearCaches {
                     core.utils.clearCaches()
                 }
 
                 if resetUserDefaults {
-                    @Dependency(\.userDefaults) var defaults: UserDefaults
                     defaults.reset()
                 }
 
@@ -124,7 +91,9 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
             }
 
             @Sendable
-            func showSuccess(_ text: String? = nil) {
+            func showSuccess(
+                _ text: String? = nil
+            ) {
                 @Dependency(\.coreKit.hud) var coreHUD: CoreKit.HUD
                 coreHUD.showSuccess(text: text)
             }
@@ -275,6 +244,39 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
             )
         }()
 
+        private static var changeThemeAction: DevModeAction {
+            let themeActions: [DevModeAction] = MainActor.assumeIsolated {
+                let currentThemeHash = ThemeService.currentTheme.encodedHash
+                return UITheme.allCases.map { uiTheme in
+                    let isCurrentTheme = uiTheme.encodedHash == currentThemeHash
+                    return .init(
+                        title: uiTheme.name,
+                        iconConfiguration: .init(
+                            backgroundColor: isCurrentTheme ? .green : .gray,
+                            overlay: .symbol(name: isCurrentTheme ? "checkmark" : "paintpalette.fill")
+                        )
+                    ) {
+                        guard !isCurrentTheme else { return }
+                        Task { @MainActor in
+                            ThemeService.setTheme(
+                                uiTheme,
+                                checkStyle: false
+                            )
+                        }
+                    }
+                }
+            }
+
+            return .init(
+                title: "Change Theme",
+                iconConfiguration: .init(
+                    backgroundColor: .green,
+                    overlay: .symbol(name: "eye.fill")
+                ),
+                destination: themeActions
+            )
+        }
+
         private static var overrideLanguageCodeAction: DevModeAction {
             @Sendable
             func overrideLanguageCode() {
@@ -313,7 +315,11 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                             ).present(translating: [])
                         }
 
-                        core.utils.setLanguageCode(languageCode, override: true)
+                        core.utils.setLanguageCode(
+                            languageCode,
+                            override: true
+                        )
+
                         core.hud.showSuccess()
                     }
 
@@ -326,7 +332,13 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                     }
 
                     guard RuntimeStorage.retrieve(.overriddenLanguageCode) == nil else {
-                        let confirmAction: AKAction = .init("Confirm", style: .preferred) { restoreLanguageCode(showSuccess: true) }
+                        let confirmAction: AKAction = .init(
+                            "Confirm",
+                            style: .preferred
+                        ) {
+                            restoreLanguageCode(showSuccess: true)
+                        }
+
                         let overrideAgainAction: AKAction = .init("Override Again") {
                             restoreLanguageCode(showSuccess: false)
                             overrideLanguageCode()
@@ -345,7 +357,11 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
 
                     let setToRandomLanguageCodeAction: AKAction = .init("Set to Random Language Code") {
                         guard let languageCode = RuntimeStorage.languageCodeDictionary?.keys.randomElement() else { return }
-                        core.utils.setLanguageCode(languageCode, override: true)
+                        core.utils.setLanguageCode(
+                            languageCode,
+                            override: true
+                        )
+
                         core.hud.showSuccess(
                             text: "Set to \(languageCode.englishLanguageName ?? languageCode.languageName ?? languageCode.uppercased())"
                         )
@@ -366,9 +382,8 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                 }
             }
 
-            let prefix = RuntimeStorage.retrieve(.overriddenLanguageCode) == nil ? "Override" : "Restore"
             return .init(
-                title: "\(prefix) Language Code",
+                title: "\(RuntimeStorage.retrieve(.overriddenLanguageCode) == nil ? "Override" : "Restore") Language Code",
                 iconConfiguration: .init(
                     backgroundColor: .blue,
                     overlay: .symbol(name: "globe")
@@ -411,7 +426,11 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                     func startCapture(_ savesToPhotos: Bool) {
                         Task { @MainActor in
                             @Dependency(\.coreKit.hud) var coreHUD: CoreKit.HUD
-                            AppSubsystem.delegates.breadcrumbsCapture.setSavesToPhotos(savesToPhotos)
+                            AppSubsystem
+                                .delegates
+                                .breadcrumbsCapture
+                                .setSavesToPhotos(savesToPhotos)
+
                             do throws(Exception) {
                                 try AppSubsystem.delegates.breadcrumbsCapture.startCapture()
                                 coreHUD.showSuccess()
@@ -425,7 +444,10 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                         }
                     }
 
-                    let documentsDirectoryOnlyAction: AKAction = .init("Documents Directory Only", style: .preferred) {
+                    let documentsDirectoryOnlyAction: AKAction = .init(
+                        "Documents Directory Only",
+                        style: .preferred
+                    ) {
                         @Persistent(.breadcrumbsCaptureEnabled) var breadcrumbsCaptureEnabled: Bool?
                         @Persistent(.breadcrumbsCaptureSavesToPhotos) var breadcrumbsCaptureSavesToPhotos: Bool?
                         breadcrumbsCaptureEnabled = true
@@ -470,8 +492,8 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
             @Sendable
             func toggleBuildInfoOverlay() {
                 switch SharedState(\.isBuildInfoOverlayHidden).wrappedValue {
-                case true: BuildInfoOverlay.show()
                 case false: BuildInfoOverlay.hide()
+                case true: BuildInfoOverlay.show()
                 }
             }
 

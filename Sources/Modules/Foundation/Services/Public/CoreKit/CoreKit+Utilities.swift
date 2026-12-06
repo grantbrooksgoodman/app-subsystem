@@ -18,6 +18,7 @@ public extension CoreKit {
     struct Utilities: Sendable {
         // MARK: - Dependencies
 
+        @Dependency(\.alertKitConfig) private var alertKitConfig: AlertKit.Config
         @Dependency(\.fileManager) private var fileManager: FileManager
         @Dependency(\.uiApplication) private var uiApplication: UIApplication
         @Dependency(\.uiControl) private var uiControl: UIControl
@@ -51,7 +52,9 @@ public extension CoreKit {
         ///
         /// - Parameter domains: The cache domains to clear. The
         ///   default is all registered domains.
-        public func clearCaches(_ domains: [CacheDomain] = CacheDomain.allCases) {
+        public func clearCaches(
+            _ domains: [CacheDomain] = CacheDomain.allCases
+        ) {
             domains.forEach { $0.clear() }
         }
 
@@ -94,7 +97,9 @@ public extension CoreKit {
         /// - Parameter duration: The delay between suspending and
         ///   terminating. The default is one second.
         @MainActor
-        public func exitGracefully(terminateAfter duration: Duration = .seconds(1)) {
+        public func exitGracefully(
+            terminateAfter duration: Duration = .seconds(1)
+        ) {
             uiControl
                 .sendAction(
                     #selector(NSXPCConnection.suspend),
@@ -120,10 +125,14 @@ public extension CoreKit {
         /// - Returns: The localized dictionary, or `nil` if no
         ///   language-code dictionary has been stored in
         ///   ``RuntimeStorage``.
-        public func localizedLanguageCodeDictionary(for languageCode: String) -> [String: String]? {
+        public func localizedLanguageCodeDictionary(
+            for languageCode: String
+        ) -> [String: String]? {
             guard let languageCodeDictionary = RuntimeStorage.languageCodeDictionary else { return nil }
             let locale = Locale(languageCode: .init(languageCode))
-            return languageCodeDictionary.reduce(into: [String: String]()) { partialResult, keyPair in
+            return languageCodeDictionary.reduce(
+                into: [String: String]()
+            ) { partialResult, keyPair in
                 let code = keyPair.key
                 let name = keyPair.value
 
@@ -152,8 +161,8 @@ public extension CoreKit {
         /// Sets the active language code for translation and
         /// localization.
         ///
-        /// The new code is stored in ``RuntimeStorage`` and
-        /// propagated to the translation service.
+        /// The new code is stored in ``RuntimeStorage`` and set as
+        /// AlertKit's target language code.
         ///
         /// - Parameters:
         ///   - languageCode: The language code to set (for example,
@@ -166,34 +175,49 @@ public extension CoreKit {
             override: Bool = false
         ) {
             Task { @MainActor in
-                @Dependency(\.alertKitConfig) var alertKitConfig: AlertKit.Config
                 alertKitConfig.overrideTargetLanguageCode(languageCode)
-                RuntimeStorage.store(languageCode, as: .languageCode)
+                RuntimeStorage.store(
+                    languageCode,
+                    as: .languageCode
+                )
 
                 guard override else { return }
-                RuntimeStorage.store(languageCode, as: .overriddenLanguageCode)
+                RuntimeStorage.store(
+                    languageCode,
+                    as: .overriddenLanguageCode
+                )
             }
         }
 
         // MARK: - Computed Property Getters
 
         private func getAppMemoryFootprint() -> Int? {
-            let taskVmInfoCount = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+            let taskVMInfoCount = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
             guard let minAddressOffset = MemoryLayout.offset(of: \task_vm_info_data_t.min_address) else { return nil }
 
-            let taskVmInfoRev1Count = mach_msg_type_number_t(minAddressOffset / MemoryLayout<integer_t>.size)
-            var taskVmInfo = task_vm_info_data_t()
-            var infoCount = taskVmInfoCount
-            let kernelReturnCode = withUnsafeMutablePointer(to: &taskVmInfo) { taskVmInfoPointer in
-                taskVmInfoPointer.withMemoryRebound(to: integer_t.self, capacity: Int(infoCount)) { intPointer in
-                    task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), intPointer, &infoCount)
+            let taskVMInfoRev1Count = mach_msg_type_number_t(minAddressOffset / MemoryLayout<integer_t>.size)
+            var taskVMInfo = task_vm_info_data_t()
+            var infoCount = taskVMInfoCount
+            let kernelReturnCode = withUnsafeMutablePointer(
+                to: &taskVMInfo
+            ) { taskVMInfoPointer in
+                taskVMInfoPointer.withMemoryRebound(
+                    to: integer_t.self,
+                    capacity: Int(infoCount)
+                ) { intPointer in
+                    task_info(
+                        mach_task_self_,
+                        task_flavor_t(TASK_VM_INFO),
+                        intPointer,
+                        &infoCount
+                    )
                 }
             }
 
-            guard infoCount >= taskVmInfoRev1Count,
+            guard infoCount >= taskVMInfoRev1Count,
                   kernelReturnCode == KERN_SUCCESS else { return nil }
 
-            return Int(UInt64(Float(taskVmInfo.phys_footprint)) / 1024 / 1024)
+            return Int(UInt64(Float(taskVMInfo.phys_footprint)) / 1024 / 1024)
         }
 
         // MARK: - Auxiliary

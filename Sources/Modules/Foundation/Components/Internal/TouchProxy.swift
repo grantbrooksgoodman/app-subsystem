@@ -20,5 +20,8 @@ struct TouchProxy: UIViewRepresentable {
 
     // MARK: - Update UIView
 
-    func updateUIView(_ uiView: UIControl, context: Context) {}
+    func updateUIView(
+        _ uiView: UIControl,
+        context: Context
+    ) {}
 }

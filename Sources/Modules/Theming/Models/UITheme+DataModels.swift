@@ -10,8 +10,6 @@ import Foundation
 import UIKit
 
 public extension UITheme {
-    // MARK: - ColoredItem
-
     /// A pairing of a semantic color slot with the colors used to fill it.
     ///
     /// Each item maps a ``ColoredItemType`` to a ``ColorSet`` that provides
@@ -26,15 +24,15 @@ public extension UITheme {
     /// ```
     ///
     struct ColoredItem: Hashable, Sendable {
-        /* MARK: Properties */
-
-        /// The semantic color slot this item fills.
-        public let type: ColoredItemType
+        // MARK: - Properties
 
         /// The colors used for this item in light and dark appearances.
         public let set: ColorSet
 
-        /* MARK: Init */
+        /// The semantic color slot this item fills.
+        public let type: ColoredItemType
+
+        // MARK: - Init
 
         /// Creates a colored item that maps a color slot to a set of colors.
         ///
@@ -49,8 +47,6 @@ public extension UITheme {
             self.set = set
         }
     }
-
-    // MARK: - ColorSet
 
     /// A pair of colors representing the light and dark appearance variants
     /// for a single themed color slot.
@@ -68,7 +64,7 @@ public extension UITheme {
     /// ```
     ///
     struct ColorSet: Hashable, Sendable {
-        /* MARK: Properties */
+        // MARK: - Properties
 
         /// The color used in light mode, or in both modes when no variant
         /// is provided.
@@ -78,7 +74,7 @@ public extension UITheme {
         /// used in both appearances.
         public let variant: UIColor?
 
-        /* MARK: Init */
+        // MARK: - Init
 
         /// Creates a color set with a primary color and an optional dark
         /// mode variant.

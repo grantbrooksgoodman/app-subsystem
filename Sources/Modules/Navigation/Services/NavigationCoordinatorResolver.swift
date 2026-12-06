@@ -30,9 +30,9 @@ import Foundation
 /// ```
 ///
 /// - Warning: ``store(_:)`` may only be called once. Calling it a second
-///   time results in a fatal error. Similarly, calling ``resolve()`` or
-///   using a ``Navigator`` property wrapper before a coordinator has been
-///   stored results in a fatal error.
+///   time results in a fatal error. Similarly, creating a
+///   ``Navigator`` or ``ObservedNavigator`` property wrapper before
+///   a coordinator has been stored results in a fatal error.
 public final class NavigationCoordinatorResolver: @unchecked Sendable {
     // MARK: - Properties
 

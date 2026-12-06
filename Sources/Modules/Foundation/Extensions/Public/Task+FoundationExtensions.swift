@@ -133,7 +133,7 @@ public extension Task where Success == Void, Failure == Never {
             // Cancellation-aware delay.
             try? await _Concurrency.Task.sleep(for: duration)
             guard !_Concurrency.Task.isCancelled else {
-                Logger.log(
+                return Logger.log(
                     .init(
                         "Task was cancelled in the time it took to sleep.",
                         isReportable: false,
@@ -146,8 +146,6 @@ public extension Task where Success == Void, Failure == Never {
                     ),
                     domain: .concurrency
                 )
-
-                return
             }
 
             await operation()
@@ -198,21 +196,23 @@ private final class AbandonableAwait<Value: Sendable>: Sendable {
     // MARK: - Methods
 
     fileprivate func abandon() {
-        let continuation = state.projectedValue.withValue { state -> CheckedContinuation<Value, any Error>? in
-            switch state {
-            case .abandoned,
-                 .settled:
-                return nil
+        let continuation = state
+            .projectedValue
+            .withValue { state -> CheckedContinuation<Value, any Error>? in
+                switch state {
+                case .abandoned,
+                     .settled:
+                    return nil
 
-            case .pending:
-                state = .abandoned
-                return nil
+                case .pending:
+                    state = .abandoned
+                    return nil
 
-            case let .registered(continuation):
-                state = .settled
-                return continuation
+                case let .registered(continuation):
+                    state = .settled
+                    return continuation
+                }
             }
-        }
 
         continuation?.resume(throwing: CancellationError())
     }
@@ -241,14 +241,14 @@ private final class AbandonableAwait<Value: Sendable>: Sendable {
         continuation.resume(throwing: CancellationError())
     }
 
-    fileprivate func settle(
-        returning value: Value
-    ) {
-        let continuation = state.projectedValue.withValue { state -> CheckedContinuation<Value, any Error>? in
-            guard case let .registered(continuation) = state else { return nil }
-            state = .settled
-            return continuation
-        }
+    fileprivate func settle(returning value: Value) {
+        let continuation = state
+            .projectedValue
+            .withValue { state -> CheckedContinuation<Value, any Error>? in
+                guard case let .registered(continuation) = state else { return nil }
+                state = .settled
+                return continuation
+            }
 
         continuation?.resume(returning: value)
     }

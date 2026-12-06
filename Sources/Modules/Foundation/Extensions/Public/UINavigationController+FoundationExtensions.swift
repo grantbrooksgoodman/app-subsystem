@@ -10,10 +10,7 @@ import Foundation
 import UIKit
 
 extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
-    override open func viewDidLoad() {
-        super.viewDidLoad()
-        interactivePopGestureRecognizer?.delegate = self
-    }
+    // MARK: - UIGestureRecognizerDelegate Conformance
 
     public func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
@@ -33,5 +30,12 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
         _ gestureRecognizer: UIGestureRecognizer
     ) -> Bool {
         InteractivePopGestureRecognizer.isEnabled && viewControllers.count > 1
+    }
+
+    // MARK: - Methods
+
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
     }
 }

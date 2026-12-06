@@ -11,7 +11,10 @@ import Foundation
 public extension Dictionary {
     /// Replaces an existing key with a new key, preserving the
     /// associated value.
-    mutating func replace(key: Key, with newKey: Key) {
+    mutating func replace(
+        key: Key,
+        with newKey: Key
+    ) {
         guard let value = removeValue(forKey: key) else { return }
         self[newKey] = value
     }

@@ -35,9 +35,7 @@ final class MailComposer: UIViewController, @preconcurrency MFMailComposeViewCon
 
     // MARK: - Dependencies
 
-    @Dependency(\.build) private var build: Build
     @Dependency(\.coreKit.ui) private var coreUI: CoreKit.UI
-    @Dependency(\.fileManager) private var fileManager: FileManager
 
     // MARK: - Properties
 
@@ -54,48 +52,15 @@ final class MailComposer: UIViewController, @preconcurrency MFMailComposeViewCon
     // MARK: - Init
 
     private init() {
-        super.init(nibName: nil, bundle: nil)
+        super.init(
+            nibName: nil,
+            bundle: nil
+        )
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    // MARK: - Compose
-
-    @MainActor
-    func compose(
-        subject: String,
-        body: (string: String, isHTML: Bool)?,
-        recipients: [String],
-        attachments: [AttachmentData] = []
-    ) {
-        let composeController = MFMailComposeViewController()
-        composeController.mailComposeDelegate = self
-
-        if let body {
-            composeController.setMessageBody(body.string, isHTML: body.isHTML)
-        }
-
-        composeController.setSubject(subject)
-        composeController.setToRecipients(recipients)
-
-        for attachment in attachments {
-            composeController.addAttachmentData(
-                attachment.data,
-                mimeType: attachment.mimeType,
-                fileName: attachment.fileName
-            )
-        }
-
-        coreUI.present(composeController)
-    }
-
-    // MARK: - On Compose Finished
-
-    func onComposeFinished(perform: @escaping (Result<MFMailComposeResult, Error>) -> Void) {
-        onComposeFinished = perform
     }
 
     // MARK: - MFMailComposeViewControllerDelegate Conformance
@@ -114,5 +79,46 @@ final class MailComposer: UIViewController, @preconcurrency MFMailComposeViewCon
 
             self.onComposeFinished?(.failure(error))
         }
+    }
+
+    // MARK: - Compose
+
+    @MainActor
+    func compose(
+        subject: String,
+        body: (string: String, isHTML: Bool)?,
+        recipients: [String],
+        attachments: [AttachmentData] = []
+    ) {
+        let composeController = MFMailComposeViewController()
+        composeController.mailComposeDelegate = self
+
+        if let body {
+            composeController.setMessageBody(
+                body.string,
+                isHTML: body.isHTML
+            )
+        }
+
+        composeController.setSubject(subject)
+        composeController.setToRecipients(recipients)
+
+        for attachment in attachments {
+            composeController.addAttachmentData(
+                attachment.data,
+                mimeType: attachment.mimeType,
+                fileName: attachment.fileName
+            )
+        }
+
+        coreUI.present(composeController)
+    }
+
+    // MARK: - On Compose Finished
+
+    func onComposeFinished(
+        perform: @escaping (Result<MFMailComposeResult, Error>) -> Void
+    ) {
+        onComposeFinished = perform
     }
 }

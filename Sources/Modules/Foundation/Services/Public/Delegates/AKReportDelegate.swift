@@ -24,8 +24,8 @@ import AlertKit
 ///
 /// ## Registration
 ///
-/// Call ``registerWithDependencies()`` during app setup to install the
-/// delegate with AlertKit:
+/// The subsystem calls ``registerWithDependencies()`` during
+/// initialization to install the delegate with AlertKit:
 ///
 /// ```swift
 /// ReportDelegate.registerWithDependencies()
@@ -55,14 +55,15 @@ import AlertKit
 public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
     // MARK: - Dependencies
 
+    @Dependency(\.alertKitConfig) private var alertKitConfig: AlertKit.Config
     @Dependency(\.build) private var build: Build
-    @Dependency(\.coreKit) private var core: CoreKit
     @Dependency(\.timestampDateFormatter) private var dateFormatter: DateFormatter
     @Dependency(\.fileManager) private var fileManager: FileManager
     @Dependency(\.jsonEncoder) private var jsonEncoder: JSONEncoder
     @Dependency(\.mailComposer) private var mailComposer: MailComposer
+    @Dependency(\.uiApplication) private var uiApplication: UIApplication
 
-    // MARK: - Computed Properties
+    // MARK: - Properties
 
     private var bundleVersionString: String {
         "\(build.milestone == .generalRelease ? build.finalName : build.codeName) (\(build.bundleVersion))"
@@ -89,18 +90,6 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
 
     fileprivate init() {}
 
-    // MARK: - Register with Dependencies
-
-    /// Registers the report delegate with AlertKit's configuration.
-    ///
-    /// Call this method once during app setup so that
-    /// AlertKit can present error-report prompts through this
-    /// delegate.
-    public static func registerWithDependencies() {
-        @Dependency(\.alertKitConfig) var alertKitConfig: AlertKit.Config
-        alertKitConfig.registerReportDelegate(ReportDelegate())
-    }
-
     // MARK: - AlertKit.ReportDelegate Conformance
 
     /// Composes and presents an error report for the given error.
@@ -119,6 +108,18 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
                 error: error
             )
         }
+    }
+
+    // MARK: - Register with Dependencies
+
+    /// Registers the report delegate with AlertKit's configuration.
+    ///
+    /// The subsystem calls this method during initialization so
+    /// that AlertKit can present error-report prompts through this
+    /// delegate.
+    public static func registerWithDependencies() {
+        @Dependency(\.alertKitConfig) var alertKitConfig: AlertKit.Config
+        alertKitConfig.registerReportDelegate(ReportDelegate())
     }
 
     // MARK: - Report Bug
@@ -163,9 +164,10 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
         prompt: String?,
         error: (any AlertKit.Errorable)?
     ) async {
-        @Dependency(\.alertKitConfig) var alertKitConfig: AlertKit.Config
-
-        func compose(body: String?, prompt: String?) {
+        func compose(
+            body: String?,
+            prompt: String?
+        ) {
             var bodyTuple: (String, Bool)?
 
             if let body,
@@ -205,15 +207,19 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
             )
 
             Logger.log(exception)
-            await AKErrorAlert(
+            return await AKErrorAlert(
                 exception,
                 dismissButtonTitle: Localized(SubsystemStringKey.dismiss).wrappedValue
             ).present(translating: [])
-            return
         }
 
         guard let body,
-              let prompt else { return compose(body: nil, prompt: nil) }
+              let prompt else {
+            return compose(
+                body: nil,
+                prompt: nil
+            )
+        }
 
         guard let translationDelegate = alertKitConfig.translationDelegate else { return }
 
@@ -229,20 +235,36 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
             )
 
             compose(
-                body: translations.first(where: { $0.input.value == body })?.output ?? body,
-                prompt: translations.first(where: { $0.input.value == prompt })?.output ?? prompt
+                body: translations
+                    .first(where: { $0.input.value == body })?
+                    .output ?? body,
+                prompt: translations
+                    .first(where: { $0.input.value == prompt })?
+                    .output ?? prompt
             )
         } catch {
-            Logger.log(.init(error, metadata: .init(sender: self)))
-            compose(body: body, prompt: prompt)
+            Logger.log(.init(
+                error,
+                metadata: .init(sender: self)
+            ))
+
+            compose(
+                body: body,
+                prompt: prompt
+            )
         }
     }
 
-    private func onComposeFinished(_ result: Result<MFMailComposeResult, Error>) {
+    private func onComposeFinished(
+        _ result: Result<MFMailComposeResult, Error>
+    ) {
         switch result {
         case let .failure(error):
             Logger.log(
-                .init(error, metadata: .init(sender: self)),
+                .init(
+                    error,
+                    metadata: .init(sender: self)
+                ),
                 with: .toast
             )
 
@@ -269,10 +291,11 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
     private func reportMetadataAttachment(
         _ error: (any AlertKit.Errorable)? = nil
     ) -> MailComposer.AttachmentData? {
-        @Dependency(\.uiApplication) var uiApplication: UIApplication
         let leafViewController = uiApplication.keyViewController?.leafViewController
 
-        func attachmentData(_ dictionary: [String: String]) -> MailComposer.AttachmentData? {
+        func attachmentData(
+            _ dictionary: [String: String]
+        ) -> MailComposer.AttachmentData? {
             do {
                 return try .init(
                     jsonEncoder.encode(dictionary),
@@ -280,7 +303,11 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
                     mimeType: "application/json"
                 )
             } catch {
-                Logger.log(.init(error, metadata: .init(sender: self)))
+                Logger.log(.init(
+                    error,
+                    metadata: .init(sender: self)
+                ))
+
                 return nil
             }
         }
@@ -301,7 +328,9 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
             sections["view_id"] = leafViewController.descriptor
         }
 
-        guard let error else { return attachmentData(sections) }
+        guard let error else {
+            return attachmentData(sections)
+        }
 
         var errorDescription = error.description
         if let descriptor = error.userInfo?[Exception.UserInfo.descriptor.rawValue] as? String,
@@ -319,14 +348,15 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
             sections["error_parameters"] = additionalParameters
                 .withCapitalizedKeys
                 .description
-                .replacingOccurrences(of: "\"", with: "'")
+                .replacingOccurrences(
+                    of: "\"",
+                    with: "'"
+                )
         }
 
         return attachmentData(sections)
     }
 }
-
-/* MARK: Dependency */
 
 /// The dependency key that provides a ``ReportDelegate`` instance.
 public enum ReportDelegateDependency: DependencyKey {

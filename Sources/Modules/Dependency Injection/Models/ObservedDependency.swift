@@ -17,10 +17,10 @@ import SwiftUI
 ///
 /// ```swift
 /// struct SettingsView: View {
-///     @ObservedDependency(\.themeService) var themeService: ThemeService
+///     @ObservedDependency(\.session) var session: Session
 ///
 ///     var body: some View {
-///         Text(themeService.currentTheme.name)
+///         Text(session.userName)
 ///     }
 /// }
 /// ```
@@ -28,7 +28,7 @@ import SwiftUI
 /// The wrapper resolves the dependency from ``DependencyValues`` and
 /// holds it as an `@ObservedObject`, so the view automatically updates
 /// whenever the dependency publishes a change. Access the projected
-/// value (`$themeService`) to obtain bindings to the dependency's
+/// value (`$session`) to obtain bindings to the dependency's
 /// published properties.
 ///
 /// For non-view code that only needs to read a dependency without
@@ -40,7 +40,8 @@ import SwiftUI
 public struct ObservedDependency<Value: ObservableObject>: DynamicProperty {
     // MARK: - Properties
 
-    @ObservedObject private var value: Value
+    @ObservedObject
+    private var value: Value
 
     // MARK: - Computed Properties
 

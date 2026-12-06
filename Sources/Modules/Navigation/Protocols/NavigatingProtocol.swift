@@ -64,5 +64,8 @@ public protocol Navigating {
     ///   - route: The destination to navigate to.
     ///   - state: The current navigation state, passed as `inout` so that
     ///     it can be modified in place.
-    func navigate(to route: Route, on state: inout State)
+    func navigate(
+        to route: Route,
+        on state: inout State
+    )
 }

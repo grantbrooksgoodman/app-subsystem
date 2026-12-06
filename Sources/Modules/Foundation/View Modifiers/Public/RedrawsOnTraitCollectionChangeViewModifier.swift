@@ -13,7 +13,8 @@ import SwiftUI
 private struct RedrawsOnTraitCollectionChangeViewModifier: ViewModifier {
     // MARK: - Properties
 
-    @State private var viewID = UUID()
+    @State
+    private var viewID = UUID()
 
     // MARK: - Body
 

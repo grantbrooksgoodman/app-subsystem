@@ -53,8 +53,9 @@ public enum Localization {
     /// capitalization rules, character stripping, or string
     /// replacements to each translated output. All
     /// translations are stripped of translation sentinel characters
-    /// and trimmed of leading and trailing whitespace regardless
-    /// of whether a processing configuration is provided.
+    /// and trimmed of leading and trailing spaces and non-breaking
+    /// spaces regardless of whether a processing configuration is
+    /// provided.
     ///
     /// When a configuration is provided, operations are
     /// applied in the following order:
@@ -151,8 +152,9 @@ public enum Localization {
         ///   - overwriteExistingFile: A Boolean value that
         ///     determines whether an existing file at the
         ///     output path is replaced. When `false`, the
-        ///     operation returns a failure if a file already
-        ///     exists at the output path. Defaults to `true`.
+        ///     operation throws an ``Exception`` if a file
+        ///     already exists at the output path. Defaults to
+        ///     `true`.
         public init(
             bundle: Bundle = .main,
             name: String = "LocalizedStrings",
@@ -180,8 +182,8 @@ public enum Localization {
     /// dependency to perform translations by default. To
     /// provide a custom implementation, pass a closure to
     /// the `translate` parameter. The closure receives the
-    /// target language code and returns a `Translation` on
-    /// success or an ``Exception`` on failure.
+    /// target language code and returns a `Translation`, or
+    /// throws an ``Exception`` if the translation fails.
     ///
     /// - Parameters:
     ///   - input: The string to translate.
@@ -200,7 +202,7 @@ public enum Localization {
     ///     controls how translated strings are processed
     ///     before they are written to the property list, or
     ///     `nil` to apply default sanitization and
-    ///     whitespace trimming only.
+    ///     trimming only.
     ///   - postProcess: A closure that transforms each
     ///     translated string after all processing is
     ///     complete, or `nil` to skip additional
@@ -273,8 +275,14 @@ public enum Localization {
                     to: $0
                 )
             )
-        }.reduce(into: [String: String]()) { partialResult, translation in
-            var processedOutput = process(translation.output, with: processingConfig)
+        }.reduce(
+            into: [String: String]()
+        ) { partialResult, translation in
+            var processedOutput = process(
+                translation.output,
+                with: processingConfig
+            )
+
             if let postProcess {
                 processedOutput = postProcess(processedOutput)
             }
@@ -362,7 +370,10 @@ public enum Localization {
         _ string: String,
         with configuration: ProcessingConfiguration?
     ) -> String {
-        guard let configuration else { return string.sanitized.trimmingBorderedWhitespace }
+        guard let configuration else {
+            return string.sanitized.trimmingBorderedWhitespace
+        }
+
         let whitespaceSeparatedComponents = string
             .sanitized
             .trimmingBorderedWhitespace

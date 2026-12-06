@@ -35,14 +35,15 @@ import SwiftUI
 /// observing state changes, use ``Navigator`` instead.
 ///
 /// - Warning: A coordinator must be stored in the
-///   ``NavigationCoordinatorResolver`` before this property wrapper is
-///   accessed. Accessing it beforehand results in a fatal error.
+///   ``NavigationCoordinatorResolver`` before this property wrapper
+///   is created. Creating it beforehand results in a fatal error.
 @MainActor
 @propertyWrapper
 public struct ObservedNavigator<N: Navigating>: DynamicProperty {
     // MARK: - Properties
 
-    @ObservedObject private var value: NavigationCoordinator<N>
+    @ObservedObject
+    private var value: NavigationCoordinator<N>
 
     // MARK: - Computed Properties
 

@@ -29,7 +29,9 @@ public struct Reduce<State: Equatable, Action>: Reducer {
     ///
     /// - Parameter reduce: A closure that takes the current state and an
     ///   action, mutates the state, and returns an ``Effect``.
-    public init(reduce: @escaping (inout State, Action) -> Effect<Action>) {
+    public init(
+        reduce: @escaping (inout State, Action) -> Effect<Action>
+    ) {
         self.reduce = reduce
     }
 
@@ -39,6 +41,9 @@ public struct Reduce<State: Equatable, Action>: Reducer {
         into state: inout State,
         action: Action
     ) -> Effect<Action> {
-        reduce(&state, action)
+        reduce(
+            &state,
+            action
+        )
     }
 }

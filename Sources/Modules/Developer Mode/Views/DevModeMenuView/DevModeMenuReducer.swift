@@ -92,7 +92,8 @@ struct DevModeMenuReducer: Reducer {
                 for await _ in notificationCenter.notifications(named: .uiAlertControllerDismissed) {
                     await send(.refreshActions)
                 }
-            }.cancellable(id: State.TaskID.observeAlertControllerDismissals(state.id))
+            }
+            .cancellable(id: State.TaskID.observeAlertControllerDismissals(state.id))
 
         case .viewDisappeared:
             return .cancel(id: State.TaskID.observeAlertControllerDismissals(state.id))
@@ -155,10 +156,16 @@ struct DevModeMenuReducer: Reducer {
         var actions = appActions + subsystemActions
         for title in path {
             guard let destination = actions.first(where: { $0.title == title }),
-                  case let .destination(nestedActions) = destination.interaction else { return [] }
+                  case let .destination(nestedActions) = destination.interaction else {
+                return []
+            }
+
             actions = nestedActions
         }
 
-        return [.init(actions: actions, headerText: nil)]
+        return [.init(
+            actions: actions,
+            headerText: nil
+        )]
     }
 }

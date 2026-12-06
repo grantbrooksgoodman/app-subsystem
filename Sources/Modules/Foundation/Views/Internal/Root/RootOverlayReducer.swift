@@ -57,7 +57,10 @@ struct RootOverlayReducer: Reducer {
 
         /* MARK: Equatable Conformance */
 
-        static func == (left: State, right: State) -> Bool {
+        static func == (
+            left: State,
+            right: State
+        ) -> Bool {
             let sameIsBuildInfoOverlayHidden = left.isBuildInfoOverlayHidden == right.isBuildInfoOverlayHidden
             let sameIsPresentingSheet = left.isPresentingSheet == right.isPresentingSheet
             let sameToast = left.toast == right.toast
@@ -77,7 +80,10 @@ struct RootOverlayReducer: Reducer {
 
     // MARK: - Reduce
 
-    func reduce(into state: inout State, action: Action) -> Effect<Action> {
+    func reduce(
+        into state: inout State,
+        action: Action
+    ) -> Effect<Action> {
         switch action {
         case .viewAppeared:
             return .fireAndForget { @MainActor in
@@ -87,7 +93,10 @@ struct RootOverlayReducer: Reducer {
             }
 
         case .didShakeDevice:
-            guard build.isDeveloperModeEnabled else { return .none }
+            guard build.isDeveloperModeEnabled else {
+                return .none
+            }
+
             DevModeService.presentMenu()
 
         case let .isBuildInfoOverlayHiddenChanged(isBuildInfoOverlayHidden):
@@ -95,7 +104,10 @@ struct RootOverlayReducer: Reducer {
 
         case let .isPresentingSheetChanged(isPresentingSheet):
             state.isPresentingSheet = isPresentingSheet
-            guard !isPresentingSheet else { return .none }
+            guard !isPresentingSheet else {
+                return .none
+            }
+
             RootSheets.dismiss()
 
         case let .sheetChanged(sheet):

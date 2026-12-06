@@ -50,7 +50,10 @@ public extension View {
         _ transform: (Self, Wrapped) -> some View
     ) -> some View {
         if let value = optional {
-            transform(self, value)
+            transform(
+                self,
+                value
+            )
         } else {
             self
         }
@@ -65,7 +68,10 @@ public extension View {
         else elseTransform: (Self) -> some View
     ) -> some View {
         if let value = optional {
-            ifTransform(self, value)
+            ifTransform(
+                self,
+                value
+            )
         } else {
             elseTransform(self)
         }
@@ -80,13 +86,18 @@ public extension View {
         perform action: @escaping (Notification) -> Void
     ) -> some View {
         onReceive(
-            center.publisher(for: name, object: object),
+            center.publisher(
+                for: name,
+                object: object
+            ),
             perform: action
         )
     }
 
     /// Performs an action when the trait collection changes.
-    func onTraitCollectionChange(perform action: @escaping () -> Void) -> some View {
+    func onTraitCollectionChange(
+        perform action: @escaping () -> Void
+    ) -> some View {
         onReceive(.traitCollectionChangedNotification) { _ in
             action()
         }

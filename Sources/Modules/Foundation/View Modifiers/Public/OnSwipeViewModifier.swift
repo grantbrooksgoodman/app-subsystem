@@ -11,13 +11,13 @@ import SwiftUI
 
 /// Constants that control swipe gesture detection thresholds.
 public enum SwipeModifierConfig {
-    /// The multiplier applied to the sensitivity value when
-    /// evaluating predicted end translation.
-    public static let sensitivityFactor: CGFloat = 400
-
     /// The minimum drag distance required to recognize a swipe
     /// gesture.
     public static let minimumDragGestureDistance: CGFloat = 30
+
+    /// The multiplier applied to the sensitivity value when
+    /// evaluating predicted end translation.
+    public static let sensitivityFactor: CGFloat = 400
 }
 
 /// An option set representing one or more swipe directions.
@@ -51,6 +51,7 @@ public struct Swipe: OptionSet, Equatable {
         swipe.swiped = { value, sensitivity in
             value.translation.height > 0 && value.predictedEndTranslation.height > sensitivity * SwipeModifierConfig.sensitivityFactor
         }
+
         return swipe
     }
 
@@ -60,6 +61,7 @@ public struct Swipe: OptionSet, Equatable {
         swipe.swiped = { value, sensitivity in
             value.translation.width < 0 && value.predictedEndTranslation.width < sensitivity * SwipeModifierConfig.sensitivityFactor
         }
+
         return swipe
     }
 
@@ -69,6 +71,7 @@ public struct Swipe: OptionSet, Equatable {
         swipe.swiped = { value, sensitivity in
             value.translation.width > 0 && value.predictedEndTranslation.width > sensitivity * SwipeModifierConfig.sensitivityFactor
         }
+
         return swipe
     }
 
@@ -78,6 +81,7 @@ public struct Swipe: OptionSet, Equatable {
         swipe.swiped = { value, sensitivity in
             value.translation.height < 0 && value.predictedEndTranslation.height < sensitivity * SwipeModifierConfig.sensitivityFactor
         }
+
         return swipe
     }
 
@@ -114,7 +118,10 @@ public extension View {
                 coordinateSpace: .local
             )
             .onEnded { value in
-                for swipe in swipe.array where swipe.swiped(value, sensitivity) {
+                for swipe in swipe.array where swipe.swiped(
+                    value,
+                    sensitivity
+                ) {
                     action()
                 }
             }

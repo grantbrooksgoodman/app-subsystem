@@ -172,15 +172,11 @@ public final class UncheckedLockIsolated<Value>: @unchecked Sendable {
 
     // MARK: - Init
 
-    public init(
-        wrappedValue: @autoclosure () -> Value
-    ) {
+    public init(wrappedValue: @autoclosure () -> Value) {
         base = LockIsolated(wrappedValue: wrappedValue())
     }
 
-    public convenience init(
-        _ wrappedValue: @autoclosure () -> Value
-    ) {
+    public convenience init(_ wrappedValue: @autoclosure () -> Value) {
         self.init(wrappedValue: wrappedValue())
     }
 
@@ -244,9 +240,7 @@ private final class _LockIsolated<Value>: @unchecked Sendable {
 
     // MARK: - Access / Mutation
 
-    func setValue(
-        _ newValue: @autoclosure () throws -> Value
-    ) rethrows {
+    func setValue(_ newValue: @autoclosure () throws -> Value) rethrows {
         try lock.sync {
             _value = try newValue()
         }
@@ -282,15 +276,11 @@ extension LockIsolated: Sendable where Value: Sendable {}
 extension LockIsolatedProjection: Sendable where Value: Sendable {}
 
 public extension LockIsolatedProjection {
-    func contains<Element: Hashable>(
-        _ element: Element
-    ) -> Bool where Value == Set<Element> {
+    func contains<Element: Hashable>(_ element: Element) -> Bool where Value == Set<Element> {
         isolatedValue.withValue { $0.contains(element) }
     }
 
-    func formUnion<Element: Hashable>(
-        _ other: Set<Element>
-    ) where Value == Set<Element> {
+    func formUnion<Element: Hashable>(_ other: Set<Element>) where Value == Set<Element> {
         isolatedValue.withValue { $0.formUnion(other) }
     }
 
@@ -310,9 +300,7 @@ public extension LockIsolatedProjection {
 }
 
 public extension LockIsolatedProjection {
-    subscript<Element>(
-        index: Int
-    ) -> Element where Value == [Element] {
+    subscript<Element>(index: Int) -> Element where Value == [Element] {
         get {
             isolatedValue.withValue { $0[index] }
         }
@@ -332,9 +320,7 @@ public extension LockIsolatedProjection {
 }
 
 public extension LockIsolatedProjection {
-    subscript<Key: Hashable, Element>(
-        key: Key
-    ) -> Element? where Value == [Key: Element] {
+    subscript<Key: Hashable, Element>(key: Key) -> Element? where Value == [Key: Element] {
         get {
             isolatedValue.withValue { $0[key] }
         }
@@ -355,7 +341,7 @@ public extension NSRecursiveLock {
     }
 }
 
-extension _LockIsolated {
+private extension _LockIsolated {
     var value: Value {
         lock.sync { _value }
     }

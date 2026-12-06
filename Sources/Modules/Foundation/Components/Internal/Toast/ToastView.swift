@@ -97,7 +97,8 @@ struct ToastView: View {
                                 .system(style: .semibold()),
                                 scale: .custom(Floats.bannerTitleLabelFontSize)
                             ),
-                            foregroundColor: colorPalette?.text ?? .titleText.opacity(Floats.bannerTitleLabelForegroundColorOpacity)
+                            foregroundColor: colorPalette?.text ?? .titleText
+                                .opacity(Floats.bannerTitleLabelForegroundColorOpacity)
                         )
                         .multilineTextAlignment(.leading)
                     }
@@ -108,7 +109,8 @@ struct ToastView: View {
                             .system(style: title == nil ? .semibold() : .regular()),
                             scale: .custom(Floats.bannerMessageLabelFontSize)
                         ),
-                        foregroundColor: colorPalette?.text ?? .titleText.opacity(Floats.bannerMessageLabelForegroundColorOpacity)
+                        foregroundColor: colorPalette?.text ?? .titleText
+                            .opacity(Floats.bannerMessageLabelForegroundColorOpacity)
                     )
                     .multilineTextAlignment(.leading)
                 }
@@ -130,7 +132,8 @@ struct ToastView: View {
                 if showsDismissButton {
                     Components.button(
                         symbolName: Strings.bannerDismissButtonImageSystemName,
-                        foregroundColor: colorPalette?.dismissButton ?? .titleText.opacity(Floats.bannerDismissButtonForegroundColorOpacity)
+                        foregroundColor: colorPalette?.dismissButton ?? .titleText
+                            .opacity(Floats.bannerDismissButtonForegroundColorOpacity)
                     ) {
                         onDismiss()
                     }
@@ -153,14 +156,13 @@ struct ToastView: View {
         .frame(maxWidth: .infinity)
         .ifLet(accentColor) { bannerContentView, accentColor in
             bannerContentView
-                .overlay(
-                    overlay(accentColor),
-                    alignment: .leading
-                )
+                .overlay(overlay(accentColor), alignment: .leading)
         }
         .cornerRadius(Floats.bannerCornerRadius)
         .shadow(
-            color: Colors.bannerShadowColor.opacity(Floats.bannerShadowColorOpacity),
+            color: Colors
+                .bannerShadowColor
+                .opacity(Floats.bannerShadowColorOpacity),
             radius: Floats.bannerShadowRadius,
             x: Floats.bannerShadowX,
             y: Floats.bannerShadowY
@@ -188,7 +190,9 @@ struct ToastView: View {
                 }
 
                 if let title {
-                    VStack(alignment: style.capsuleIconSystemImageName == nil ? .center : .leading) {
+                    VStack(
+                        alignment: style.capsuleIconSystemImageName == nil ? .center : .leading
+                    ) {
                         Components.text(
                             title,
                             font: .systemSemibold(scale: .custom(Floats.capsuleTitleLabelFontSize)),
@@ -210,8 +214,14 @@ struct ToastView: View {
                         foregroundColor: .titleText
                     )
                     .multilineTextAlignment(.leading)
-                    .padding(.horizontal, Floats.capsuleMessageLabelHorizontalPadding)
-                    .padding(.vertical, Floats.capsuleMessageLabelVerticalPadding)
+                    .padding(
+                        .horizontal,
+                        Floats.capsuleMessageLabelHorizontalPadding
+                    )
+                    .padding(
+                        .vertical,
+                        Floats.capsuleMessageLabelVerticalPadding
+                    )
                 }
             }
 
@@ -230,17 +240,25 @@ struct ToastView: View {
                     }
             }
         }
-        .padding(.horizontal, Floats.capsulePrimaryHorizontalPadding)
+        .padding(
+            .horizontal,
+            Floats.capsulePrimaryHorizontalPadding
+        )
         .padding(.vertical, Floats.capsuleVerticalPadding)
         .glassEffect()
         .frame(maxWidth: .infinity)
         .shadow(
-            color: Colors.capsuleShadowColor.opacity(Floats.capsuleShadowColorOpacity),
+            color: Colors
+                .capsuleShadowColor
+                .opacity(Floats.capsuleShadowColorOpacity),
             radius: Floats.capsuleShadowRadius,
             x: Floats.capsuleShadowX,
             y: Floats.capsuleShadowY
         )
-        .padding(.horizontal, Floats.capsuleSecondaryHorizontalPadding)
+        .padding(
+            .horizontal,
+            Floats.capsuleSecondaryHorizontalPadding
+        )
     }
 
     // MARK: - Overlay
@@ -258,8 +276,6 @@ struct ToastView: View {
         uiSelectionFeedbackGenerator.selectionChanged()
     }
 }
-
-/* MARK: UISelectionFeedbackGenerator Dependency */
 
 private enum UISelectionFeedbackGeneratorDependency: DependencyKey {
     static func resolve(_: DependencyValues) -> UISelectionFeedbackGenerator { // swiftformat:disable all

@@ -52,7 +52,7 @@ public struct SquareIconView: View {
         self.configuration = configuration
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     public var body: some View {
         Rectangle()

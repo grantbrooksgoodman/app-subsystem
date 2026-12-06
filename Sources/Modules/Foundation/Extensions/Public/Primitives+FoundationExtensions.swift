@@ -11,16 +11,21 @@ import Foundation
 /* Proprietary */
 import Translator
 
-// MARK: - Float
-
 public extension Float {
     /// A formatted duration string in `HH:MM:SS` or `MM:SS` format,
     /// or `0:SS` for durations under one minute.
     var durationString: String {
         if self < 60 {
-            return String(format: "0:%.02d", Int(rounded(.up)))
+            return String(
+                format: "0:%.02d",
+                Int(rounded(.up))
+            )
         } else if self < 3600 {
-            return String(format: "%.02d:%.02d", Int(self / 60), Int(self) % 60)
+            return String(
+                format: "%.02d:%.02d",
+                Int(self / 60),
+                Int(self) % 60
+            )
         } else {
             let hours = Int(self / 3600)
             let remainingMinutesInSeconds = Int(self) - hours * 3600
@@ -34,8 +39,6 @@ public extension Float {
         }
     }
 }
-
-// MARK: - Int
 
 public extension Int {
     /// The integer with an English ordinal suffix, such as "1st"
@@ -53,7 +56,8 @@ public extension Int {
         default: ()
         }
 
-        if (self % 100) > 10, (self % 100) < 20 {
+        if (self % 100) > 10,
+           (self % 100) < 20 {
             suffix = "th"
         }
 
@@ -61,13 +65,11 @@ public extension Int {
     }
 }
 
-// MARK: - String
-
 /// Implementation inherited from Translator.
 extension String: EncodedHashable {}
 
 public extension String {
-    /* MARK: Properties */
+    // MARK: - Properties
 
     /// The 1-based position of the character in the English
     /// alphabet, or `nil` if not alphabetical.
@@ -85,7 +87,9 @@ public extension String {
 
     /// The string with spaces inserted before uppercase letters.
     var camelCaseToHumanReadable: String {
-        components.reduce(into: [String]()) { partialResult, component in
+        components.reduce(
+            into: [String]()
+        ) { partialResult, component in
             if component.isLowercase {
                 partialResult.append(component)
             } else {
@@ -112,7 +116,10 @@ public extension String {
               let name = languageCodes[self] ?? languageCodes[lowercasedTrimmingWhitespaceAndNewlines] else { return nil }
 
         let components = name.components(separatedBy: " (")
-        guard !components.isEmpty else { return name.trimmingBorderedWhitespace }
+        guard !components.isEmpty else {
+            return name.trimmingBorderedWhitespace
+        }
+
         return components[0].trimmingBorderedWhitespace
     }
 
@@ -163,7 +170,10 @@ public extension String {
     var languageExonym: String? {
         guard let languageName else { return nil }
         let components = languageName.components(separatedBy: " (")
-        guard !components.isEmpty else { return languageName }
+        guard !components.isEmpty else {
+            return languageName
+        }
+
         return components[0].trimmingBorderedWhitespace
     }
 
@@ -179,9 +189,13 @@ public extension String {
         return name.trimmingBorderedWhitespace
     }
 
-    /// The string lowercased with whitespace and newlines removed.
+    /// The string lowercased, with all spaces and non-breaking
+    /// spaces removed and leading and trailing whitespace and
+    /// newlines trimmed.
     var lowercasedTrimmingWhitespaceAndNewlines: String {
-        lowercased().trimmingWhitespace.trimmingCharacters(in: .whitespacesAndNewlines)
+        lowercased()
+            .trimmingWhitespace
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// The string with translation-related sentinel characters removed.
@@ -203,12 +217,14 @@ public extension String {
         return characters.joined()
     }
 
-    /// The string with leading and trailing whitespace removed.
+    /// The string with leading and trailing spaces and
+    /// non-breaking spaces removed.
     var trimmingBorderedWhitespace: String {
         trimmingLeadingWhitespace.trimmingTrailingWhitespace
     }
 
-    /// The string with leading whitespace removed.
+    /// The string with leading spaces and non-breaking spaces
+    /// removed.
     var trimmingLeadingWhitespace: String {
         var string = self
         while string.hasPrefix(" ") || string.hasPrefix("\u{00A0}") {
@@ -217,7 +233,8 @@ public extension String {
         return string
     }
 
-    /// The string with trailing whitespace removed.
+    /// The string with trailing spaces and non-breaking spaces
+    /// removed.
     var trimmingTrailingWhitespace: String {
         var string = self
         while string.hasSuffix(" ") || string.hasSuffix("\u{00A0}") {
@@ -226,22 +243,18 @@ public extension String {
         return string
     }
 
-    /// The string with all whitespace characters removed.
+    /// The string with all spaces and non-breaking spaces removed.
     var trimmingWhitespace: String {
-        replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "\u{00A0}", with: "")
+        replacingOccurrences(
+            of: " ",
+            with: ""
+        ).replacingOccurrences(
+            of: "\u{00A0}",
+            with: ""
+        )
     }
 
-    /* MARK: Methods */
-
-    /// Returns a dot-separated identifier combining the sender's
-    /// type name and the calling function name, such as
-    /// `"MyView.viewDidLoad()"`.
-    static func fromCurrentEditorContext(
-        sender: Any,
-        function: String = #function
-    ) -> String {
-        "\(String(sender)).\(function)"
-    }
+    // MARK: - Init
 
     /// Creates a cleaned type-name string from the given value,
     /// stripping module prefixes, parenthesized suffixes, and
@@ -250,9 +263,8 @@ public extension String {
         @Dependency(\.mainBundle) var mainBundle: Bundle
 
         var descriptor = String(describing: type)
-        let targetName = mainBundle.infoDictionary?["CFTargetName"] as? String
 
-        if let targetName {
+        if let targetName = mainBundle.infoDictionary?["CFTargetName"] as? String {
             descriptor = descriptor.removingOccurrences(of: [
                 "AppSubsystem.",
                 "Swift.",
@@ -298,9 +310,23 @@ public extension String {
         self.init(head + suffix)
     }
 
+    // MARK: - Methods
+
+    /// Returns a dot-separated identifier combining the sender's
+    /// type name and the calling function name, such as
+    /// `"MyView.viewDidLoad()"`.
+    static func fromCurrentEditorContext(
+        sender: Any,
+        function: String = #function
+    ) -> String {
+        "\(String(sender)).\(function)"
+    }
+
     /// Returns an attributed string configured with the given
     /// primary and secondary attributes.
-    func attributed(_ config: AttributedStringConfig) -> NSAttributedString {
+    func attributed(
+        _ config: AttributedStringConfig
+    ) -> NSAttributedString {
         let attributedString = NSMutableAttributedString(
             string: self,
             attributes: config.primaryAttributes
@@ -310,12 +336,14 @@ public extension String {
             _ attributes: [NSAttributedString.Key: Any],
             stringRanges: [String]
         ) {
-            stringRanges.filter { self.contains($0) }.forEach { string in
-                attributedString.addAttributes(
-                    attributes,
-                    range: (self as NSString).range(of: (string as NSString) as String)
-                )
-            }
+            stringRanges
+                .filter { self.contains($0) }
+                .forEach { string in
+                    attributedString.addAttributes(
+                        attributes,
+                        range: (self as NSString).range(of: (string as NSString) as String)
+                    )
+                }
         }
 
         config.secondaryAttributes?.forEach {
@@ -331,10 +359,11 @@ public extension String {
     /// Returns the string with each UTF-8 byte shifted by the given
     /// modifier, wrapping around the lowercase ASCII range.
     func ciphered(by modifier: Int) -> String {
-        String(utf8.reduce(into: [Character]()) { partialResult, utf8Value in
+        String(utf8.reduce(
+            into: [Character]()
+        ) { partialResult, utf8Value in
             let shiftedValue = Int(utf8Value) + modifier
-            let wrapAroundBy = shiftedValue > 97 + 25 ? -26 : (shiftedValue < 97 ? 26 : 0)
-            if let scalar = UnicodeScalar(shiftedValue + wrapAroundBy) {
+            if let scalar = UnicodeScalar(shiftedValue + (shiftedValue > 97 + 25 ? -26 : (shiftedValue < 97 ? 26 : 0))) {
                 partialResult.append(.init(scalar))
             }
         })
@@ -348,15 +377,28 @@ public extension String {
 
     /// Returns the string with the first `dropping` characters
     /// removed.
-    func dropPrefix(_ dropping: Int = 1) -> String {
-        guard count > dropping else { return "" }
-        return String(suffix(from: index(startIndex, offsetBy: dropping)))
+    func dropPrefix(
+        _ dropping: Int = 1
+    ) -> String {
+        guard count > dropping else {
+            return ""
+        }
+
+        return String(suffix(from: index(
+            startIndex,
+            offsetBy: dropping
+        )))
     }
 
     /// Returns the string with the last `dropping` characters
     /// removed.
-    func dropSuffix(_ dropping: Int = 1) -> String {
-        guard count > dropping else { return "" }
+    func dropSuffix(
+        _ dropping: Int = 1
+    ) -> String {
+        guard count > dropping else {
+            return ""
+        }
+
         return String(prefix(count - dropping))
     }
 
@@ -368,9 +410,17 @@ public extension String {
 
     /// Returns the string with all occurrences of the given strings
     /// removed.
-    func removingOccurrences(of excludedStrings: [String]) -> String {
+    func removingOccurrences(
+        of excludedStrings: [String]
+    ) -> String {
         var string = self
-        excludedStrings.forEach { string = string.replacingOccurrences(of: $0, with: "") }
+        excludedStrings.forEach {
+            string = string.replacingOccurrences(
+                of: $0,
+                with: ""
+            )
+        }
+
         return string
     }
 }
@@ -411,7 +461,9 @@ private extension Character {
 
 private extension String {
     func peelTrailingBalancedGenericSuffix() -> (head: String, suffix: String) {
-        guard last == ">" else { return (self, "") }
+        guard last == ">" else {
+            return (self, "")
+        }
 
         // Walk backwards to find the matching '<' for the last '>'.
         var depth = 0

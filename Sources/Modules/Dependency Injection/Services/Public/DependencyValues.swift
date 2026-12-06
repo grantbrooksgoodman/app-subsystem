@@ -48,10 +48,12 @@ import Foundation
 ///
 /// ## Resolution and Caching
 ///
-/// When a dependency is accessed for the first time in a given scope,
-/// the system calls the key's ``DependencyKey/resolve(_:)`` method and
-/// caches the result. Subsequent accesses within the same scope return
-/// the cached value without calling `resolve` again.
+/// When a dependency is accessed for the first time, the system
+/// calls the key's ``DependencyKey/resolve(_:)`` method and caches
+/// the result. Subsequent accesses return the cached value without
+/// calling `resolve` again. Scopes created by
+/// ``DependencyScopes/withDependencies(_:operation:)`` share this
+/// cache.
 ///
 /// - SeeAlso: ``DependencyKey``, ``Dependency``,
 ///   ``DependencyScopes``
@@ -85,26 +87,13 @@ public struct DependencyValues: @unchecked Sendable {
                 return value
             }
 
-            return resolverCache.value(for: key, dependencies: self)
+            return resolverCache.value(
+                for: key,
+                dependencies: self
+            )
         }
 
         set { storage[.identifier(for: key)] = newValue }
-    }
-
-    // MARK: - Merging
-
-    func merging(_ other: Self) -> Self {
-        var values = self
-        values.storage.merge(other.storage, uniquingKeysWith: { $1 })
-        return values
-    }
-}
-
-extension DependencyValues {
-    init<Key: DependencyKey>(key: Key.Type, value: Key.Value) {
-        var dependencies = DependencyValues()
-        dependencies[key] = value
-        self = dependencies
     }
 }
 
@@ -116,7 +105,10 @@ private final class ResolverCache: @unchecked Sendable {
 
     // MARK: - Methods
 
-    func value<Key: DependencyKey>(for key: Key.Type, dependencies: DependencyValues) -> Key.Value {
+    func value<Key: DependencyKey>(
+        for key: Key.Type,
+        dependencies: DependencyValues
+    ) -> Key.Value {
         lock.lock()
         defer { lock.unlock() }
 

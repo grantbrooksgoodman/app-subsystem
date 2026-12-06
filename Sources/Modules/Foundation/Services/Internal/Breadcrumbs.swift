@@ -24,9 +24,8 @@ final class Breadcrumbs: AppSubsystem.Delegates.BreadcrumbsCaptureDelegate {
 
     private(set) var savesToPhotos = true
 
-    private var captureTask: Task<Void, Never>?
-
     @SharedEvent(\.breadcrumbsDidCapture) private var breadcrumbsDidCapture
+    private var captureTask: Task<Void, Never>?
 
     // MARK: - Computed Properties
 
@@ -35,8 +34,15 @@ final class Breadcrumbs: AppSubsystem.Delegates.BreadcrumbsCaptureDelegate {
     }
 
     private var captureHistory: Set<String> {
-        get { @Persistent(.breadcrumbsCaptureHistory) var persistedValue: Set<String>?; return persistedValue ?? .init() }
-        set { @Persistent(.breadcrumbsCaptureHistory) var persistedValue: Set<String>?; persistedValue = newValue }
+        get {
+            @Persistent(.breadcrumbsCaptureHistory) var persistedValue: Set<String>?
+            return persistedValue ?? .init()
+        }
+
+        set {
+            @Persistent(.breadcrumbsCaptureHistory) var persistedValue: Set<String>?
+            persistedValue = newValue
+        }
     }
 
     private var filePath: URL {
@@ -127,11 +133,14 @@ final class Breadcrumbs: AppSubsystem.Delegates.BreadcrumbsCaptureDelegate {
         breadcrumbsDidCapture.send()
 
         guard savesToPhotos else { return }
-        UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+        UIImageWriteToSavedPhotosAlbum(
+            image,
+            nil,
+            nil,
+            nil
+        )
     }
 }
-
-/* MARK: DateFormatter Dependency */
 
 private enum BreadcrumbsDateFormatterDependency: DependencyKey {
     static func resolve(_: DependencyValues) -> DateFormatter {

@@ -29,7 +29,7 @@ final class RootWindowService {
         )
     }
 
-    // MARK: - Public
+    // MARK: - Methods
 
     func addKeyboardAppearanceObservers() {
         @Dependency(\.notificationCenter) var notificationCenter: NotificationCenter
@@ -78,8 +78,6 @@ final class RootWindowService {
         rootWindow.bringSubviewToFront(rootOverlayWindow)
     }
 }
-
-/* MARK: Dependency */
 
 enum RootWindowServiceDependency: DependencyKey {
     static func resolve(_: DependencyValues) -> RootWindowService {

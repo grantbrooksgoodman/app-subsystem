@@ -87,7 +87,8 @@ public protocol Reducer<State, Action> {
     ///
     /// When implementing ``reduce(into:action:)`` directly, leave
     /// `ReducerBody` as `Never` and do not provide a body.
-    @ReducerBuilder<State, Action> var body: ReducerBody { get }
+    @ReducerBuilder<State, Action>
+    var body: ReducerBody { get }
 
     // MARK: - Methods
 

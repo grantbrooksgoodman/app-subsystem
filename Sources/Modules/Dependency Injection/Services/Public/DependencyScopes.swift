@@ -49,8 +49,6 @@ import Foundation
 ///
 /// - SeeAlso: ``DependencyValues``, ``CapturedDependencies``
 public enum DependencyScopes {
-    // MARK: - Methods
-
     /// Overrides dependencies for the duration of an asynchronous
     /// operation.
     ///

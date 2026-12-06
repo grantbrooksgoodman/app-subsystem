@@ -51,13 +51,15 @@ public struct ListRowView: View {
         self.configuration = configuration
 
         if let imageView = configuration.imageView?() {
-            image = ImageRenderer(content: imageView.eraseToAnyView()).uiImage.swiftUIImage
+            image = ImageRenderer(content: imageView.eraseToAnyView())
+                .uiImage
+                .swiftUIImage
         } else {
             image = nil
         }
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     public var body: some View {
         if configuration.headerText != nil || configuration.footerText != nil {
@@ -73,7 +75,9 @@ public struct ListRowView: View {
                 }
 
                 contentView
-                    .clipShape(RoundedRectangle(cornerRadius: configuration.cornerRadius))
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: configuration.cornerRadius)
+                    )
                     .disabled(!configuration.isEnabled)
 
                 if let footerText = configuration.footerText {
@@ -88,7 +92,9 @@ public struct ListRowView: View {
             }
         } else {
             contentView
-                .clipShape(RoundedRectangle(cornerRadius: configuration.cornerRadius))
+                .clipShape(
+                    RoundedRectangle(cornerRadius: configuration.cornerRadius)
+                )
                 .disabled(!configuration.isEnabled)
         }
     }
@@ -114,7 +120,9 @@ public struct ListRowView: View {
 
         case .switch:
             labelView
-                .background(ThemeService.isDarkModeActive ? Colors.darkBackground : Colors.lightBackground)
+                .background(
+                    ThemeService.isDarkModeActive ? Colors.darkBackground : Colors.lightBackground
+                )
         }
     }
 
@@ -136,13 +144,19 @@ public struct ListRowView: View {
                 foregroundColor: configuration.isEnabled ? configuration.innerTextColor : Colors.titleLabelDisabledForeground,
                 isInspectable: configuration.isInspectable
             )
-            .padding(.leading, image == nil ? 0 : Floats.titleLabelLeadingPadding)
+            .padding(
+                .leading,
+                image == nil ? 0 : Floats.titleLabelLeadingPadding
+            )
 
             Spacer()
 
             if let isSwitchToggled = configuration.interaction.isSwitchToggled {
-                Toggle("", isOn: isSwitchToggled)
-                    .labelsHidden()
+                Toggle(
+                    "",
+                    isOn: isSwitchToggled
+                )
+                .labelsHidden()
             } else if configuration.interaction.buttonShowsChevron == true || configuration.interaction.destination != nil {
                 Components.symbol(
                     Strings.chevronImageSystemName,
@@ -167,9 +181,16 @@ public struct ListRowView: View {
 }
 
 private struct ListRowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Self.Configuration) -> some View {
-        typealias Colors = FoundationConstants.Colors.ListRowView
-        return configuration.label
+    // MARK: - Constants Accessors
+
+    private typealias Colors = FoundationConstants.Colors.ListRowView
+
+    // MARK: - Methods
+
+    func makeBody(
+        configuration: Self.Configuration
+    ) -> some View {
+        configuration.label
             .background(
                 configuration.isPressed ? (
                     ThemeService.isDarkModeActive ? Colors.buttonStyleDarkPressedBackground : Colors.buttonStyleLightPressedBackground

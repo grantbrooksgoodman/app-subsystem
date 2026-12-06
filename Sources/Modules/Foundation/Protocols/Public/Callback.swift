@@ -77,7 +77,7 @@ public extension Callback {
     ///
     /// ```swift
     /// let result: Callback<User, Exception> = .asCallback {
-    ///     try await fetchUser()
+    ///     try fetchUser()
     /// }
     /// ```
     static func asCallback(
@@ -87,7 +87,10 @@ public extension Callback {
         do {
             return try .success(body())
         } catch let exception as Exception {
-            guard let userInfo else { return .failure(exception) }
+            guard let userInfo else {
+                return .failure(exception)
+            }
+
             return .failure(exception.appending(userInfo: userInfo))
         } catch {
             return .failure(Exception(
@@ -107,7 +110,10 @@ public extension Callback {
         do {
             return try await .success(body())
         } catch let exception as Exception {
-            guard let userInfo else { return .failure(exception) }
+            guard let userInfo else {
+                return .failure(exception)
+            }
+
             return .failure(exception.appending(userInfo: userInfo))
         } catch {
             return .failure(Exception(
@@ -128,15 +134,13 @@ public extension Callback {
             return success
 
         case let .failure(exceptionable):
-            let exception: Exception = .init(
+            throw Exception(
                 exceptionable.descriptor,
                 isReportable: exceptionable.isReportable,
                 userInfo: exceptionable.userInfo,
                 underlyingExceptions: exceptionable.underlyingExceptions,
                 metadata: exceptionable.metadata
             )
-
-            throw exception
         }
     }
 }

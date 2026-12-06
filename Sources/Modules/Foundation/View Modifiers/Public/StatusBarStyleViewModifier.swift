@@ -30,11 +30,15 @@ private struct StatusBarStyleViewModifier: ViewModifier {
     func body(content: Content) -> some View {
         if restoreOnDisappear {
             content
-                .onAppear { StatusBar.overrideStyle(preferredStatusBarStyle) }
+                .onAppear {
+                    StatusBar.overrideStyle(preferredStatusBarStyle)
+                }
                 .onDisappear { StatusBar.restoreStyle() }
         } else {
             content
-                .onAppear { StatusBar.overrideStyle(preferredStatusBarStyle) }
+                .onAppear {
+                    StatusBar.overrideStyle(preferredStatusBarStyle)
+                }
         }
     }
 }

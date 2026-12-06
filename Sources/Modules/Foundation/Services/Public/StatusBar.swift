@@ -101,7 +101,11 @@ final class StatusBarViewController: UIViewController {
     // MARK: - Init
 
     init() {
-        super.init(nibName: nil, bundle: nil)
+        super.init(
+            nibName: nil,
+            bundle: nil
+        )
+
         view.backgroundColor = .clear
         view.isUserInteractionEnabled = false
     }

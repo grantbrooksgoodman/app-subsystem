@@ -22,7 +22,8 @@ struct ForcedUpdateModalPageView: View {
 
     // MARK: - Properties
 
-    @StateObject private var viewModel: ViewModel<ForcedUpdateModalPageReducer>
+    @StateObject
+    private var viewModel: ViewModel<ForcedUpdateModalPageReducer>
 
     // MARK: - Init
 
@@ -30,7 +31,7 @@ struct ForcedUpdateModalPageView: View {
         _viewModel = .init(wrappedValue: viewModel)
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
         StatefulView(.constant(viewModel.viewState)) {
@@ -99,7 +100,10 @@ struct ForcedUpdateModalPageView: View {
                 font: .systemBold(scale: .large)
             )
             .padding(.bottom, Floats.titleLabelTextBottomPadding)
-            .padding(.horizontal, Floats.titleLabelTextHorizontalPadding)
+            .padding(
+                .horizontal,
+                Floats.titleLabelTextHorizontalPadding
+            )
 
             Components.text(
                 viewModel.strings.value(for: .subtitleLabelText),
@@ -107,7 +111,10 @@ struct ForcedUpdateModalPageView: View {
             )
             .multilineTextAlignment(.center)
             .padding(.bottom, Floats.subtitleLabelTextBottomPadding)
-            .padding(.horizontal, Floats.subtitleLabelTextHorizontalPadding)
+            .padding(
+                .horizontal,
+                Floats.subtitleLabelTextHorizontalPadding
+            )
 
             if viewModel.shouldShowInstallButton {
                 Components.capsuleButton(
@@ -131,7 +138,9 @@ struct ForcedUpdateModalPageView: View {
 }
 
 private extension [TranslationOutputMap] {
-    func value(for key: TranslatedLabelStringCollection.ForcedUpdateModalPageViewStringKey) -> String {
+    func value(
+        for key: TranslatedLabelStringCollection.ForcedUpdateModalPageViewStringKey
+    ) -> String {
         (first(where: { $0.key == .forcedUpdateModalPageView(key) })?.value ?? key.rawValue).sanitized
     }
 }

@@ -34,11 +34,11 @@ public extension CoreKit {
 
         /// The image displayed inside a HUD flash.
         public enum HUDImage: Sendable {
-            /// A success checkmark.
-            case success
-
             /// An exclamation mark.
             case exclamation
+
+            /// A success checkmark.
+            case success
         }
 
         // MARK: - Properties
@@ -68,10 +68,10 @@ public extension CoreKit {
                 var animatedIcon: ProgressHUD.AnimatedIcon?
 
                 switch image {
-                case .success:
-                    animatedIcon = .succeed
                 case .exclamation:
                     alertIcon = .exclamation
+                case .success:
+                    animatedIcon = .succeed
                 }
 
                 var resolvedText = text
@@ -99,9 +99,9 @@ public extension CoreKit {
 
         /// Hides the HUD and restores user interaction.
         ///
-        /// The HUD is dismissed after the specified delay. If the
-        /// HUD was presented modally, user interaction is
-        /// unblocked automatically.
+        /// The HUD begins dismissing immediately and is removed
+        /// after the specified delay. If the HUD was presented
+        /// modally, user interaction is unblocked automatically.
         ///
         /// - Parameter delay: The duration to wait before removing
         ///   the HUD. The default is 250 milliseconds.
@@ -144,7 +144,10 @@ public extension CoreKit {
                     }
                 }
 
-                guard let delay else { return showHUD() }
+                guard let delay else {
+                    return showHUD()
+                }
+
                 try? await Task.sleep(for: delay)
                 showHUD()
             }

@@ -13,9 +13,9 @@ import Foundation
 /// Use `@Persistent` to bind a property directly to a
 /// ``PersistentStorageKey``. The wrapper encodes and decodes values
 /// automatically using a binary property list, falling back to JSON
-/// when property list coding is not supported. Types that are
-/// natively supported by `UserDefaults` (such as `Bool`, `Int`, and
-/// `String`) are stored directly:
+/// when property list coding is not supported. A value that is
+/// already stored natively in `UserDefaults` (such as a `Bool`,
+/// `Int`, or `String`) is read directly:
 ///
 /// ```swift
 /// @Persistent(.hasCompletedOnboarding) var hasCompletedOnboarding: Bool?
@@ -47,7 +47,7 @@ import Foundation
 /// ## Caching
 ///
 /// The wrapper maintains a process-wide, write-through in-memory
-/// cache managed by ``PersistenceCache``. Every write updates the
+/// cache managed by `PersistenceCache`. Every write updates the
 /// cache, and every read checks it before falling back to the
 /// persistent store. Values decoded from disk are cached
 /// automatically so that subsequent reads within the same process
@@ -62,7 +62,7 @@ import Foundation
 ///
 /// On read, the wrapper resolves values in the following order:
 ///
-/// 1. The in-memory cache (``PersistenceCache``).
+/// 1. The in-memory cache (`PersistenceCache`).
 /// 2. Encoded `Data` in `UserDefaults`.
 /// 3. A natively stored value in `UserDefaults` (for primitive types).
 /// 4. A compressed file in the Application Support directory.
@@ -139,8 +139,9 @@ public final class Persistent<T: Codable>: @unchecked Sendable {
             contentsOf: FileManager
                 .applicationSupportDirectoryURL
                 .appending(path: key.rawValue)
-        ), let decompressedData = try? (compressedData as NSData)
-            .decompressed(using: .lz4) as Data {
+        ),
+            let decompressedData = try? (compressedData as NSData)
+                .decompressed(using: .lz4) as Data {
             (try? propertyListDecoder.decode(
                 T.self,
                 from: decompressedData
@@ -180,7 +181,9 @@ public final class Persistent<T: Codable>: @unchecked Sendable {
     /// the other storage location, so an interrupted write leaves the
     /// previous value in place rather than none.
     private func setValue(to newValue: T?) {
-        guard newValue != nil else { return removeValue() }
+        guard newValue != nil else {
+            return removeValue()
+        }
 
         defer {
             PersistenceCache.setValue(
@@ -249,17 +252,13 @@ enum PersistenceCache {
         storage.wrappedValue = [:]
     }
 
-    fileprivate static func getValue(
-        forKey key: PersistentStorageKey
-    ) -> Any? {
+    fileprivate static func getValue(forKey key: PersistentStorageKey) -> Any? {
         storage.projectedValue.withValue {
             $0[key.rawValue]
         }
     }
 
-    fileprivate static func removeValue(
-        forKey key: PersistentStorageKey
-    ) {
+    fileprivate static func removeValue(forKey key: PersistentStorageKey) {
         storage.projectedValue.withValue {
             $0[key.rawValue] = nil
         }

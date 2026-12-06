@@ -158,7 +158,9 @@ public struct MainActorIsolated<Value>: Sendable {
     ///
     /// - Parameter wrappedValue: An autoclosure that produces the
     ///   initial value. Evaluated on the main actor.
-    public init(wrappedValue: @autoclosure @escaping @MainActor @Sendable () -> Value) {
+    public init(
+        wrappedValue: @autoclosure @escaping @MainActor @Sendable () -> Value
+    ) {
         self.box = Box(initial: wrappedValue)
     }
 
@@ -186,14 +188,18 @@ public struct MainActorIsolated<Value>: Sendable {
 
     /// Reads a property of the underlying value by key path.
     @MainActor
-    public subscript<Subject>(dynamicMember keyPath: KeyPath<Value, Subject>) -> Subject {
+    public subscript<Subject>(
+        dynamicMember keyPath: KeyPath<Value, Subject>
+    ) -> Subject {
         wrappedValue[keyPath: keyPath]
     }
 
     /// Reads or writes a property of the underlying value by key
     /// path.
     @MainActor
-    public subscript<Subject>(dynamicMember keyPath: WritableKeyPath<Value, Subject>) -> Subject {
+    public subscript<Subject>(
+        dynamicMember keyPath: WritableKeyPath<Value, Subject>
+    ) -> Subject {
         get { wrappedValue[keyPath: keyPath] }
         set { wrappedValue[keyPath: keyPath] = newValue }
     }

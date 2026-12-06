@@ -27,8 +27,8 @@ import SwiftUI
 /// changes, use ``ObservedNavigator`` instead.
 ///
 /// - Warning: A coordinator must be stored in the
-///   ``NavigationCoordinatorResolver`` before this property wrapper is
-///   accessed. Accessing it beforehand results in a fatal error.
+///   ``NavigationCoordinatorResolver`` before this property wrapper
+///   is created. Creating it beforehand results in a fatal error.
 @propertyWrapper
 public struct Navigator<N: Navigating> {
     // MARK: - Properties

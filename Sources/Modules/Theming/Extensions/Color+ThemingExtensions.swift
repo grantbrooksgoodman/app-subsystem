@@ -17,8 +17,8 @@ import SwiftUI
 ///
 /// ```swift
 /// Text("Hello")
-///     .foregroundStyle(.titleText)
-///     .background(.background)
+///     .foregroundStyle(Color.titleText)
+///     .background(Color.background)
 /// ```
 ///
 @MainActor

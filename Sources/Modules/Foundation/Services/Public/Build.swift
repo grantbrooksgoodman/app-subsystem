@@ -151,11 +151,6 @@ public final class Build: @unchecked Sendable {
         getBuildSKU()
     }
 
-    /// The short bundle version string (for example, `"1.2.3"`).
-    public var bundleVersion: String {
-        getBundleVersion()
-    }
-
     /// An alphabetic revision identifier derived from the number of
     /// builds since the last App Store release.
     ///
@@ -170,6 +165,11 @@ public final class Build: @unchecked Sendable {
     /// App Store release so that the identifier starts over at `A`.
     public var bundleRevision: String {
         getBundleRevision()
+    }
+
+    /// The short bundle version string (for example, `"1.2.3"`).
+    public var bundleVersion: String {
+        getBundleVersion()
     }
 
     /// The six-digit code required to bypass build expiry.
@@ -293,7 +293,9 @@ public final class Build: @unchecked Sendable {
 
     // MARK: - Setters
 
-    func setIsDeveloperModeEnabled(_ isDeveloperModeEnabled: Bool) {
+    func setIsDeveloperModeEnabled(
+        _ isDeveloperModeEnabled: Bool
+    ) {
         @Persistent(.hidesBuildInfoOverlay) var hidesBuildInfoOverlay: Bool?
         if !isDeveloperModeEnabled,
            let hidesBuildInfoOverlay,
@@ -340,14 +342,12 @@ public final class Build: @unchecked Sendable {
 
         var threeLetterID = codeName.uppercased()
         if codeName.count > 3 {
-            threeLetterID = firstMiddleAndLastCharacters(of: codeName).joined().uppercased()
+            threeLetterID = firstMiddleAndLastCharacters(of: codeName)
+                .joined()
+                .uppercased()
         }
 
         return "\(formattedBuildDateString)-\(threeLetterID)-\(String(format: "%06d", getBuildNumber()))\(milestone.shortString)"
-    }
-
-    private func getBundleVersion() -> String {
-        infoDictionary["CFBundleShortVersionString"] as? String ?? "0.0.0"
     }
 
     private func getBundleRevision() -> String {
@@ -367,9 +367,15 @@ public final class Build: @unchecked Sendable {
         return revisionLetters
     }
 
+    private func getBundleVersion() -> String {
+        infoDictionary["CFBundleShortVersionString"] as? String ?? "0.0.0"
+    }
+
     private func getExpirationOverrideCode() -> String {
         let characters = firstMiddleAndLastCharacters(of: codeName)
-        guard !characters.isEmpty else { return "000000" }
+        guard !characters.isEmpty else {
+            return "000000"
+        }
 
         return characters.map { letter in
             String(
@@ -398,13 +404,18 @@ public final class Build: @unchecked Sendable {
             to: expiryDate.comparator
         )
 
-        guard let daysUntilExpiry = expiryDateComponents.day else { return .init() }
+        guard let daysUntilExpiry = expiryDateComponents.day else {
+            return .init()
+        }
 
         var expiryInfoString = "The evaluation period for this build will expire on ⌘\(expiryInfoStringDateFormatter.string(from: expiryDate))⌘."
         expiryInfoString += " After this date, the entry of a six-digit expiration override code will be required to continue using this software."
         expiryInfoString += " It is strongly encouraged that the build be updated before the end of the evaluation period."
 
-        guard daysUntilExpiry <= 0 else { return expiryInfoString }
+        guard daysUntilExpiry <= 0 else {
+            return expiryInfoString
+        }
+
         return "The evaluation period for this build ended on ⌘\(expiryInfoStringDateFormatter.string(from: expiryDate))⌘."
     }
 
@@ -436,11 +447,10 @@ public final class Build: @unchecked Sendable {
         // Normalize code name
 
         let codeName = codeName.lowercasedTrimmingWhitespaceAndNewlines
-        let rawName = codeName.isEmpty ? "template" : codeName
 
         // Get code name letter positions
 
-        let characters = firstMiddleAndLastCharacters(of: rawName)
+        let characters = firstMiddleAndLastCharacters(of: codeName.isEmpty ? "template" : codeName)
         let firstLetterPosition = characters.first?.alphabeticalPosition ?? 13
         let lastLetterPosition = characters.last?.alphabeticalPosition ?? 13
         let middleLetter = characters.itemAt(1) ?? "A"
@@ -459,9 +469,7 @@ public final class Build: @unchecked Sendable {
             return .init()
         }
 
-        let dateProduct = day * month * year
-        let letterProduct = firstLetterPosition * middleLetterPosition * lastLetterPosition
-        let numericID = String(letterProduct * dateProduct).digits
+        let numericID = String(firstLetterPosition * middleLetterPosition * lastLetterPosition * (day * month * year)).digits
 
         // Build alphanumeric ID
 
@@ -499,7 +507,10 @@ public final class Build: @unchecked Sendable {
         for await isForcedUpdateRequired in SharedState(\.isForcedUpdateRequired)
             .projectedValue
             .changes where isForcedUpdateRequired {
-            BuildExpiryAlert.shared.dismiss(triggerBuildExpiryOverride: false)
+            BuildExpiryAlert
+                .shared
+                .dismiss(triggerBuildExpiryOverride: false)
+
             RootWindowStatus.shared.rootView = .forcedUpdateModalPage
             break
         }
@@ -511,7 +522,9 @@ private extension Build {
         of string: String
     ) -> [String] {
         guard let firstCharacter = string.first,
-              let lastCharacter = string.last else { return [] }
+              let lastCharacter = string.last else {
+            return []
+        }
 
         let middleIndex = string.index(
             string.startIndex,
@@ -525,8 +538,6 @@ private extension Build {
         ]
     }
 }
-
-/* MARK: Date Formatter Dependencies */
 
 private enum BuildSKUDateFormatterDependency: DependencyKey {
     static func resolve(_: DependencyValues) -> DateFormatter {

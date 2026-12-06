@@ -38,8 +38,13 @@ public extension NavigationBar {
     static func removeAllItemGlassTint() {
         @Dependency(\.uiApplication) var uiApplication: UIApplication
 
-        let extantGlassViews = knownTintedItems.reduce(into: [Int: UIColor]()) { partialResult, keyPair in
-            if !uiApplication.presentedViews.filter({ $0.tag == keyPair.key }).isEmpty {
+        let extantGlassViews = knownTintedItems.reduce(
+            into: [Int: UIColor]()
+        ) { partialResult, keyPair in
+            if !uiApplication
+                .presentedViews
+                .filter({ $0.tag == keyPair.key })
+                .isEmpty {
                 partialResult[keyPair.key] = keyPair.value
             }
         }
@@ -80,44 +85,7 @@ public extension NavigationBar {
         }
     }
 
-    private static func startObservingTraitCollectionChanges() {
-        @Dependency(\.notificationCenter) var notificationCenter: NotificationCenter
-        @Dependency(\.uiApplication) var uiApplication: UIApplication
-
-        guard !isObservingTraitCollectionChanges else { return }
-        isObservingTraitCollectionChanges = true
-
-        notificationCenter.addObserver(
-            uiApplication,
-            name: .init("traitCollectionChangedNotification")
-        ) { _ in
-            guard isObservingTraitCollectionChanges else { return }
-            Task.delayed(by: .milliseconds(100)) { @MainActor in
-                let extantGlassViews = knownTintedItems.reduce(into: [Int: UIColor]()) { partialResult, keyPair in
-                    if !uiApplication.presentedViews.filter({ $0.tag == keyPair.key }).isEmpty {
-                        partialResult[keyPair.key] = keyPair.value
-                    }
-                }
-
-                knownTintedItems = extantGlassViews
-                guard !extantGlassViews.isEmpty else {
-                    notificationCenter.removeObserver(
-                        uiApplication,
-                        name: .init("traitCollectionChangedNotification"),
-                        object: nil
-                    )
-                    return isObservingTraitCollectionChanges = false
-                }
-
-                for glassView in extantGlassViews {
-                    uiApplication
-                        .presentedViews
-                        .filter { $0.tag == glassView.key }
-                        .forEach { $0.backgroundColor = glassView.value }
-                }
-            }
-        }
-    }
+    // MARK: - Auxiliary
 
     private static func _setItemGlassTint(
         _ color: UIColor,
@@ -183,6 +151,51 @@ public extension NavigationBar {
 
         startObservingTraitCollectionChanges()
     }
+
+    private static func startObservingTraitCollectionChanges() {
+        @Dependency(\.notificationCenter) var notificationCenter: NotificationCenter
+        @Dependency(\.uiApplication) var uiApplication: UIApplication
+
+        guard !isObservingTraitCollectionChanges else { return }
+        isObservingTraitCollectionChanges = true
+
+        notificationCenter.addObserver(
+            uiApplication,
+            name: .init("traitCollectionChangedNotification")
+        ) { _ in
+            guard isObservingTraitCollectionChanges else { return }
+            Task.delayed(by: .milliseconds(100)) { @MainActor in
+                let extantGlassViews = knownTintedItems.reduce(
+                    into: [Int: UIColor]()
+                ) { partialResult, keyPair in
+                    if !uiApplication
+                        .presentedViews
+                        .filter({ $0.tag == keyPair.key })
+                        .isEmpty {
+                        partialResult[keyPair.key] = keyPair.value
+                    }
+                }
+
+                knownTintedItems = extantGlassViews
+                guard !extantGlassViews.isEmpty else {
+                    notificationCenter.removeObserver(
+                        uiApplication,
+                        name: .init("traitCollectionChangedNotification"),
+                        object: nil
+                    )
+
+                    return isObservingTraitCollectionChanges = false
+                }
+
+                for glassView in extantGlassViews {
+                    uiApplication
+                        .presentedViews
+                        .filter { $0.tag == glassView.key }
+                        .forEach { $0.backgroundColor = glassView.value }
+                }
+            }
+        }
+    }
 }
 
 private extension UIView {
@@ -191,9 +204,12 @@ private extension UIView {
     }
 
     private var owningViewController: UIViewController? {
-        sequence(first: next, next: { $0?.next })
-            .compactMap { $0 as? UIViewController }
-            .first
+        sequence(
+            first: next,
+            next: { $0?.next }
+        )
+        .compactMap { $0 as? UIViewController }
+        .first
     }
 
     private var sheetPresentationController: UISheetPresentationController? {

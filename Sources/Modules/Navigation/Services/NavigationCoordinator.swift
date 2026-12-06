@@ -54,7 +54,8 @@ public final class NavigationCoordinator<N: Navigating>: ObservableObject {
     ///
     /// This property is published so that SwiftUI views observing the
     /// coordinator update automatically when the state changes.
-    @Published public private(set) var state: N.State
+    @Published
+    public private(set) var state: N.State
 
     private let navigating: N
 
@@ -65,7 +66,10 @@ public final class NavigationCoordinator<N: Navigating>: ObservableObject {
     /// - Parameters:
     ///   - state: The initial navigation state.
     ///   - navigating: The object that handles route-to-state mapping.
-    public init(_ state: N.State, navigating: N) {
+    public init(
+        _ state: N.State,
+        navigating: N
+    ) {
         self.state = state
         self.navigating = navigating
     }
@@ -106,6 +110,9 @@ public final class NavigationCoordinator<N: Navigating>: ObservableObject {
     ///
     /// - Parameter route: The destination to navigate to.
     public func navigate(to route: N.Route) {
-        navigating.navigate(to: route, on: &state)
+        navigating.navigate(
+            to: route,
+            on: &state
+        )
     }
 }

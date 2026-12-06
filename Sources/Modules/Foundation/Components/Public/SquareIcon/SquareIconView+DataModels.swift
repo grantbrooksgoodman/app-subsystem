@@ -130,7 +130,10 @@ public extension SquareIconView {
 
         // MARK: - Equatable Conformance
 
-        public static func == (left: Configuration, right: Configuration) -> Bool {
+        public static func == (
+            left: Configuration,
+            right: Configuration
+        ) -> Bool {
             left.encodedHash == right.encodedHash
         }
 

@@ -13,14 +13,16 @@ final class AnyTask {
 
     let options: Options
 
-    var isCancelled: Bool {
-        isCancelledBlock()
-    }
-
     private let assertionFailureHandler: (@autoclosure () -> String, StaticString, UInt) -> Void
     private let hashValueBlock: () -> Int
     private let isCancelledBlock: () -> Bool
     private let onCancel: () -> Void
+
+    // MARK: - Computed Properties
+
+    var isCancelled: Bool {
+        isCancelledBlock()
+    }
 
     // MARK: - Object Lifecycle
 
@@ -55,7 +57,10 @@ final class AnyTask {
     // MARK: - Cancel
 
     func cancel() {
-        guard !isCancelled else { return assertCancellationIfNeeded() }
+        guard !isCancelled else {
+            return assertCancellationIfNeeded()
+        }
+
         onCancel()
     }
 
@@ -75,8 +80,8 @@ extension AnyTask {
     struct Options: OptionSet {
         // MARK: - Properties
 
-        static let automaticallyCancelOnDeinit: Self = .init(rawValue: 1 << 0)
         static let assertOnOverCancellation: Self = .init(rawValue: 1 << 1)
+        static let automaticallyCancelOnDeinit: Self = .init(rawValue: 1 << 0)
         static let `default`: Self = [.automaticallyCancelOnDeinit]
 
         let rawValue: Int
@@ -90,35 +95,14 @@ extension AnyTask {
 }
 
 extension AnyTask: Hashable {
-    static func == (lhs: AnyTask, rhs: AnyTask) -> Bool {
+    static func == (
+        lhs: AnyTask,
+        rhs: AnyTask
+    ) -> Bool {
         lhs.hashValue == rhs.hashValue
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(hashValueBlock())
-    }
-}
-
-extension Task {
-    func erased(options: AnyTask.Options = .default) -> AnyTask {
-        .init(self, options: options)
-    }
-
-    @discardableResult
-    func store<Collection: RangeReplaceableCollection>(
-        in collection: inout Collection,
-        options: AnyTask.Options = .default
-    ) -> AnyTask where Collection.Element == AnyTask {
-        let task = erased(options: options)
-        collection.append(task)
-        return task
-    }
-
-    @discardableResult
-    func store(
-        in set: inout Set<AnyTask>,
-        options: AnyTask.Options = .default
-    ) -> (inserted: Bool, memberAfterInsert: AnyTask) {
-        set.insert(erased(options: options))
     }
 }

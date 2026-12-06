@@ -13,8 +13,6 @@ import UIKit
 import AlertKit
 import Translator
 
-// MARK: - AppSubsystem
-
 /// A foundational framework for building iOS apps with
 /// structured state management, dependency injection, and reactive
 /// observation.
@@ -40,7 +38,11 @@ import Translator
 ///
 /// - **Navigation.** A coordinator-based navigation system manages stack, sheet, and modal presentation through a single published state value. SwiftUI views bind directly to the coordinator and respond to navigation changes automatically.
 ///
-/// - **Developer tools.** Pre-release builds include a build-info overlay, breadcrumb capture, logging, and a Developer Mode action menu – all of which are disabled or hidden in general-release builds automatically.
+/// - **Developer tools.** Pre-release builds include a build expiry
+///   timebomb, a build-info overlay, breadcrumb capture, and a
+///   Developer Mode action menu – all of which are disabled or
+///   hidden in general-release builds automatically. A
+///   domain-scoped logger is available in every build.
 ///
 /// ## Bootstrapping
 ///
@@ -86,7 +88,7 @@ import Translator
 /// ```
 ///
 public enum AppSubsystem {
-    /* MARK: Properties */
+    // MARK: - Properties
 
     /// A registry of app-level delegates that customize the
     /// subsystem's behavior.
@@ -94,14 +96,14 @@ public enum AppSubsystem {
 
     private static let _didInitialize = LockIsolated(false)
 
-    /* MARK: Computed Properties */
+    // MARK: - Computed Properties
 
     static var didInitialize: Bool {
         get { _didInitialize.wrappedValue }
         set { _didInitialize.wrappedValue = newValue }
     }
 
-    /* MARK: Initialize */
+    // MARK: - Initialize
 
     /// Configures the subsystem and prepares all internal services for use.
     ///
@@ -116,7 +118,7 @@ public enum AppSubsystem {
     ///   - finalName: The user-facing application name.
     ///   - languageCode: The default language code for localization.
     ///   - loggingEnabled: A Boolean value that determines whether the
-    ///     logger produces output.
+    ///     logger prints console output.
     ///
     /// - Important: This method must be called on the main actor.
     ///
@@ -157,7 +159,10 @@ public enum AppSubsystem {
 
         /* MARK: AlertKit & Translator Setup */
 
-        alertKitConfig.overrideTranslationHUDConfig(.init(appearsAfter: .milliseconds(500), isModal: true))
+        alertKitConfig.overrideTranslationHUDConfig(.init(
+            appearsAfter: .milliseconds(500),
+            isModal: true
+        ))
 
         alertKitConfig.registerLoggerDelegate(Logger.AlertKitLogger())
         alertKitConfig.registerPresentationDelegate(core)
@@ -184,7 +189,10 @@ public enum AppSubsystem {
         } else if let breadcrumbsCaptureEnabled,
                   let breadcrumbsCaptureSavesToPhotos,
                   breadcrumbsCaptureEnabled {
-            delegates.breadcrumbsCapture.setSavesToPhotos(breadcrumbsCaptureSavesToPhotos)
+            delegates
+                .breadcrumbsCapture
+                .setSavesToPhotos(breadcrumbsCaptureSavesToPhotos)
+
             try? delegates.breadcrumbsCapture.startCapture()
         }
 
@@ -195,13 +203,13 @@ public enum AppSubsystem {
             if let hidesBuildInfoOverlay,
                _build.isDeveloperModeEnabled {
                 switch hidesBuildInfoOverlay {
-                case true: BuildInfoOverlay.hide()
                 case false: BuildInfoOverlay.show()
+                case true: BuildInfoOverlay.hide()
                 }
             } else {
                 switch _build.milestone == .generalRelease {
-                case true: BuildInfoOverlay.hide()
                 case false: BuildInfoOverlay.show()
+                case true: BuildInfoOverlay.hide()
                 }
             }
         }
@@ -220,7 +228,12 @@ public enum AppSubsystem {
 
         LocalizedStringResolver.initialize()
 
-        Logger.setDomainsExcludedFromSessionRecord(delegates.loggerDomainSubscription.domainsExcludedFromSessionRecord)
+        Logger.setDomainsExcludedFromSessionRecord(
+            delegates
+                .loggerDomainSubscription
+                .domainsExcludedFromSessionRecord
+        )
+
         Logger.subscribe(to: delegates.loggerDomainSubscription.subscribedDomains)
 
         /* MARK: Theme Setup */
@@ -245,8 +258,6 @@ public enum AppSubsystem {
     }
 }
 
-// MARK: - Delegates
-
 // swiftlint:disable identifier_name
 public extension AppSubsystem {
     /// A registry of app-level delegates that customize the
@@ -255,7 +266,7 @@ public extension AppSubsystem {
     /// ## Overview
     ///
     /// The ``Delegates`` class manages the delegates that the
-    /// subsystem consults for theming, logging, localization,
+    /// subsystem consults for theming, logging, caching,
     /// developer tools, and other configurable behaviors. Access
     /// the shared instance through ``AppSubsystem/delegates``.
     ///
@@ -292,16 +303,15 @@ public extension AppSubsystem {
     /// - Note: All delegate access is safe to perform from any
     ///   thread.
     final class Delegates: @unchecked Sendable {
-        /* MARK: Properties */
+        // MARK: - Properties
 
         /// The delegate that manages periodic screenshot capture
         /// for diagnostic purposes.
         ///
-        /// The default implementation captures snapshots of the
-        /// current view hierarchy at regular intervals and writes
-        /// them to the app's documents directory. The subsystem
-        /// disables capture automatically in general-release
-        /// builds.
+        /// The default implementation periodically captures
+        /// snapshots of the current view hierarchy and writes them
+        /// to the app's documents directory. The subsystem disables
+        /// capture automatically in general-release builds.
         ///
         /// - Important: Register a replacement before calling
         ///   ``AppSubsystem/initialize(appStoreBuildNumber:buildMilestone:codeName:finalName:languageCode:loggingEnabled:)``.
@@ -309,7 +319,8 @@ public extension AppSubsystem {
         ///   session through this delegate during setup.
         ///
         /// - SeeAlso: ``BreadcrumbsCaptureDelegate``
-        @LockIsolated public private(set) var breadcrumbsCapture: BreadcrumbsCaptureDelegate = Breadcrumbs.shared
+        @LockIsolated
+        public private(set) var breadcrumbsCapture: BreadcrumbsCaptureDelegate = Breadcrumbs.shared
 
         /// The delegate that supplies the list of cache domains
         /// known to the app.
@@ -321,7 +332,8 @@ public extension AppSubsystem {
         /// bulk operations such as clearing all caches.
         ///
         /// - SeeAlso: ``CacheDomainListDelegate``
-        @LockIsolated public private(set) var cacheDomainList: CacheDomainListDelegate = DefaultCacheDomainListDelegate()
+        @LockIsolated
+        public private(set) var cacheDomainList: CacheDomainListDelegate = DefaultCacheDomainListDelegate()
 
         /// The delegate that specifies which logger domains are
         /// active at launch.
@@ -337,7 +349,8 @@ public extension AppSubsystem {
         ///   setup and does not re-read them afterward.
         ///
         /// - SeeAlso: ``LoggerDomainSubscriptionDelegate``
-        @LockIsolated public private(set) var loggerDomainSubscription: LoggerDomainSubscriptionDelegate = DefaultLoggerDomainSubscriptionDelegate()
+        @LockIsolated
+        public private(set) var loggerDomainSubscription: LoggerDomainSubscriptionDelegate = DefaultLoggerDomainSubscriptionDelegate()
 
         /// The delegate that provides the list of available UI
         /// themes.
@@ -353,7 +366,8 @@ public extension AppSubsystem {
         ///   this delegate during setup.
         ///
         /// - SeeAlso: ``UIThemeListDelegate``
-        @LockIsolated public private(set) var uiThemeList: UIThemeListDelegate = DefaultUIThemeListDelegate()
+        @LockIsolated
+        public private(set) var uiThemeList: UIThemeListDelegate = DefaultUIThemeListDelegate()
 
         fileprivate static let shared = Delegates()
 
@@ -363,7 +377,7 @@ public extension AppSubsystem {
         private let _forcedUpdateModal = LockIsolated<ForcedUpdateModalDelegate?>(nil)
         private let _permanentPersistentStorageKeys = LockIsolated<PermanentPersistentStorageKeyDelegate?>(nil)
 
-        /* MARK: Computed Properties */
+        // MARK: - Computed Properties
 
         /// The delegate that provides a custom color for the
         /// Developer Mode indicator dot in the build info overlay.
@@ -430,11 +444,11 @@ public extension AppSubsystem {
             set { _permanentPersistentStorageKeys.wrappedValue = newValue }
         }
 
-        /* MARK: Init */
+        // MARK: - Init
 
         private init() {}
 
-        /* MARK: Delegate Registration */
+        // MARK: - Delegate Registration
 
         /// Registers one or more delegates in a single call.
         ///
@@ -496,8 +510,7 @@ public extension AppSubsystem {
                 loggerDomainSubscriptionDelegate != nil ||
                 permanentPersistentStorageKeyDelegate != nil ||
                 uiThemeListDelegate != nil else {
-                assertionFailure("No delegates provided in arguments.")
-                return
+                return assertionFailure("No delegates provided in arguments.")
             }
 
             if let breadcrumbsCaptureDelegate { breadcrumbsCapture = breadcrumbsCaptureDelegate }

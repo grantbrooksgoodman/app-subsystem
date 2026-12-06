@@ -9,9 +9,6 @@
 import Foundation
 import SwiftUI
 
-/* Proprietary */
-import ComponentKit
-
 struct DevModeMenuView: View {
     // MARK: - Constants Accessors
 
@@ -21,7 +18,18 @@ struct DevModeMenuView: View {
 
     // MARK: - Properties
 
-    @StateObject private var viewModel: ViewModel<DevModeMenuReducer>
+    @StateObject
+    private var viewModel: ViewModel<DevModeMenuReducer>
+
+    // MARK: - Computed Properties
+
+    private var disableDeveloperModeRow: ListRowView.Configuration {
+        .init(
+            .button { viewModel.send(.disableDeveloperModeRowTapped) },
+            innerText: Strings.disableDeveloperModeRowText,
+            innerTextColor: Colors.destructiveRowForeground
+        )
+    }
 
     // MARK: - Bindings
 
@@ -45,7 +53,7 @@ struct DevModeMenuView: View {
         )
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
         NavigationStack(path: navigationPathBinding) {
@@ -55,28 +63,11 @@ struct DevModeMenuView: View {
                 }
         }
         .accentColor(Color.accent)
-        .onFirstAppear {
-            viewModel.send(.viewAppeared)
-        }
         .onDisappear {
             viewModel.send(.viewDisappeared)
         }
-    }
-
-    private var disableDeveloperModeRow: ListRowView.Configuration {
-        .init(
-            .button { viewModel.send(.disableDeveloperModeRowTapped) },
-            innerText: Strings.disableDeveloperModeRowText,
-            innerTextColor: Colors.destructiveRowForeground
-        )
-    }
-
-    private var doneToolbarButton: some View {
-        Components.button(
-            Localized(SubsystemStringKey.done).wrappedValue,
-            font: .systemSemibold
-        ) {
-            viewModel.send(.doneHeaderItemTapped)
+        .onFirstAppear {
+            viewModel.send(.viewAppeared)
         }
     }
 
@@ -86,10 +77,16 @@ struct DevModeMenuView: View {
         let groups = viewModel.state.groups(for: path)
         return ScrollView {
             VStack(spacing: Floats.groupedListViewSpacing) {
-                ForEach(0 ..< groups.count, id: \.self) { index in
+                ForEach(
+                    0 ..< groups.count,
+                    id: \.self
+                ) { index in
                     ThemedView(redrawsOnAppearanceChange: true) {
                         GroupedListView(
-                            rows(for: groups[index].actions, at: path),
+                            rows(
+                                for: groups[index].actions,
+                                at: path
+                            ),
                             headerText: groups[index].headerText
                         )
                     }
@@ -101,7 +98,10 @@ struct DevModeMenuView: View {
                     }
                 }
             }
-            .padding(.horizontal, Floats.groupedListViewHorizontalPadding)
+            .padding(
+                .horizontal,
+                Floats.groupedListViewHorizontalPadding
+            )
             .padding(.vertical, Floats.groupedListViewVerticalPadding)
         }
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
@@ -135,9 +135,7 @@ struct DevModeMenuView: View {
         let title = viewModel.state.title(for: path)
         let isRoot = path.isEmpty
 
-        ThemedView(
-            redrawsOnAppearanceChange: !isRoot
-        ) {
+        ThemedView(redrawsOnAppearanceChange: !isRoot) {
             contentView(for: path)
                 .header(
                     .text(.init(title)),
@@ -156,7 +154,10 @@ struct DevModeMenuView: View {
     ) -> [ListRowView.Configuration] {
         actions.map { action in
             .init(
-                interaction(for: action, at: path),
+                interaction(
+                    for: action,
+                    at: path
+                ),
                 innerText: action.title,
                 innerTextColor: action.isDestructive ? Colors.destructiveRowForeground : .titleText,
                 imageView: action.iconConfiguration.map { configuration in

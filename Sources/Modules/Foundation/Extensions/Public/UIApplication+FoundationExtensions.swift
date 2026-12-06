@@ -19,6 +19,8 @@ public extension UIApplication {
         return false
     }()
 
+    // MARK: - Computed Properties
+
     /// A Boolean value indicating whether glass tinting is
     /// enabled.
     static var isGlassTintingEnabled: Bool {
@@ -103,10 +105,14 @@ public extension UIApplication {
 
             #if targetEnvironment(simulator)
             let snapshotView = mainScreen.snapshotView(afterScreenUpdates: true)
-            snapshotView.bounds = .init(origin: .zero, size: mainScreen.bounds.size)
+            snapshotView.bounds = .init(
+                origin: .zero,
+                size: mainScreen.bounds.size
+            )
 
-            let renderer = UIGraphicsImageRenderer(size: mainScreen.bounds.size)
-            return renderer.image { _ in
+            return UIGraphicsImageRenderer(
+                size: mainScreen.bounds.size
+            ).image { _ in
                 snapshotView.drawHierarchy(
                     in: mainScreen.bounds,
                     afterScreenUpdates: true
@@ -143,7 +149,9 @@ public extension UIApplication {
     // MARK: - Methods
 
     /// Dismisses all currently presented alert controllers.
-    func dismissAlertControllers(animated: Bool = true) {
+    func dismissAlertControllers(
+        animated: Bool = true
+    ) {
         guard isPresentingAlertController else { return }
         presentedViewControllers
             .compactMap { $0 as? UIAlertController }
@@ -151,7 +159,9 @@ public extension UIApplication {
     }
 
     /// Dismisses all currently presented sheets.
-    func dismissSheets(animated: Bool = true) {
+    func dismissSheets(
+        animated: Bool = true
+    ) {
         guard isPresentingSheet else { return }
         presentedViewControllers
             .filter { $0.activePresentationController is UISheetPresentationController }
@@ -160,15 +170,25 @@ public extension UIApplication {
 
     /// Returns the first responder within the given view, or across
     /// all presented views when `nil`.
-    func firstResponder(in view: UIView? = nil) -> UIView? {
-        guard let view else { return presentedViews.first(where: { $0.isFirstResponder }) }
-        guard !view.isFirstResponder else { return view }
+    func firstResponder(
+        in view: UIView? = nil
+    ) -> UIView? {
+        guard let view else {
+            return presentedViews.first(where: { $0.isFirstResponder })
+        }
+
+        guard !view.isFirstResponder else {
+            return view
+        }
+
         return view.traversedSubviews.first(where: { $0.isFirstResponder })
     }
 
     /// Overrides the user interface style on all windows and view
     /// controllers.
-    func overrideUserInterfaceStyle(_ style: UIUserInterfaceStyle) {
+    func overrideUserInterfaceStyle(
+        _ style: UIUserInterfaceStyle
+    ) {
         presentedViewControllers.forEach { $0.overrideUserInterfaceStyle = style }
         windows.forEach { $0.overrideUserInterfaceStyle = style }
     }
@@ -176,7 +196,9 @@ public extension UIApplication {
     /// Recursively resolves all view controllers (including parents
     /// & children) associated with either the main window, or all
     /// windows in all window scenes.
-    func presentedViewControllers(_ mainWindowOnly: Bool = false) -> [UIViewController] {
+    func presentedViewControllers(
+        _ mainWindowOnly: Bool = false
+    ) -> [UIViewController] {
         let windows = mainWindowOnly ? (mainWindow.map { [$0] } ?? []) : windows
         var viewControllers = [UIViewController?]()
 
@@ -198,7 +220,9 @@ public extension UIApplication {
     /// Recursively resolves all views (including superviews &
     /// subviews) associated with either the main window, or all
     /// windows in all window scenes.
-    func presentedViews(_ mainWindowOnly: Bool = false) -> [UIView] {
+    func presentedViews(
+        _ mainWindowOnly: Bool = false
+    ) -> [UIView] {
         let windowAttachedViews = (mainWindowOnly ? (mainWindow.map { [$0] } ?? []) : windows)
             .flatMap { [$0] + $0.traversedSubviews + $0.traversedSuperviews }
         let viewControllerViews = presentedViewControllers(mainWindowOnly)
@@ -240,9 +264,32 @@ public extension UIApplication {
                 guard Date.now.milliseconds(
                     from: startDate
                 ) < Int(duration.milliseconds) else { return }
+
                 resignFirstResponders(in: view)
             }
         }
+    }
+
+    // MARK: - Auxiliary
+
+    private func keyViewController(
+        _ baseVC: UIViewController?
+    ) -> UIViewController? {
+        if let navigationController = baseVC as? UINavigationController {
+            return keyViewController(navigationController.visibleViewController)
+        }
+
+        if let tabBarController = baseVC as? UITabBarController {
+            if let selectedVC = tabBarController.selectedViewController {
+                return keyViewController(selectedVC)
+            }
+        }
+
+        if let presented = baseVC?.presentedViewController {
+            return keyViewController(presented)
+        }
+
+        return baseVC
     }
 
     private func resignFirstResponders(in view: UIView?) {
@@ -274,11 +321,10 @@ public extension UIApplication {
             for: nil
         )
 
-        guard firstResponder != nil else { return }
-
         // Last resort: force first-responder transfer to a
         // temporary text field, then resign it.
-        guard let mainWindow else { return }
+        guard firstResponder != nil,
+              let mainWindow else { return }
 
         let textField = UITextField(frame: .zero)
         mainWindow.addSubview(textField)
@@ -286,24 +332,6 @@ public extension UIApplication {
         textField.becomeFirstResponder()
         textField.resignFirstResponder()
         textField.removeFromSuperview()
-    }
-
-    private func keyViewController(_ baseVC: UIViewController?) -> UIViewController? {
-        if let navigationController = baseVC as? UINavigationController {
-            return keyViewController(navigationController.visibleViewController)
-        }
-
-        if let tabBarController = baseVC as? UITabBarController {
-            if let selectedVC = tabBarController.selectedViewController {
-                return keyViewController(selectedVC)
-            }
-        }
-
-        if let presented = baseVC?.presentedViewController {
-            return keyViewController(presented)
-        }
-
-        return baseVC
     }
 }
 

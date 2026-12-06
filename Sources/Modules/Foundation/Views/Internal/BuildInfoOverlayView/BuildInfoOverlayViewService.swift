@@ -110,11 +110,17 @@ struct BuildInfoOverlayViewService {
         // swiftlint:disable:next line_length
         message += "\n\nAll features presented here are subject to change, and any new or previously undisclosed information presented within this software is to remain strictly confidential.\n\nRedistribution of this software by unauthorized parties in any way, shape, or form is strictly prohibited.\n\nBy continuing your use of this software, you acknowledge your agreement to the above terms.\n\nAll content herein, unless otherwise stated, is copyright ⌘© \(calendar.dateComponents([.year], from: .now).year!) NEOTechnica Corporation⌘. All rights reserved."
 
-        guard let dateStringRanges = message.dateStringRanges else { return (message, nil) }
+        guard let dateStringRanges = message.dateStringRanges else {
+            return (message, nil)
+        }
+
         return (message, .init(
             [.font: UIFont.systemFont(ofSize: 13)],
             secondaryAttributes: [
-                .init([.foregroundColor: UIColor.red], stringRanges: dateStringRanges),
+                .init(
+                    [.foregroundColor: UIColor.red],
+                    stringRanges: dateStringRanges
+                ),
             ]
         ))
     }
@@ -165,14 +171,29 @@ private extension String {
             .matches(
                 in: self,
                 options: [],
-                range: NSRange(location: 0, length: utf16.count)
-            ).first,
+                range: NSRange(
+                    location: 0,
+                    length: utf16.count
+                )
+            )
+            .first,
             let date = match.date,
-            let matchRange = Range(match.range, in: self) else { return self == sanitized ? nil : sanitized.dateStringRanges }
+            let matchRange = Range(
+                match.range,
+                in: self
+            ) else {
+            return self == sanitized ? nil : sanitized.dateStringRanges
+        }
 
         let dateString = String(self[matchRange])
-        let dateComponents = calendar.dateComponents([.day, .month, .year], from: date)
-        guard !dateString.digits.isBlank else { return self == sanitized ? nil : sanitized.dateStringRanges }
+        let dateComponents = calendar.dateComponents(
+            [.day, .month, .year],
+            from: date
+        )
+
+        guard !dateString.digits.isBlank else {
+            return self == sanitized ? nil : sanitized.dateStringRanges
+        }
 
         var stringRanges = [
             dateComponents.day,

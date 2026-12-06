@@ -13,7 +13,7 @@ import UIKit
 /// app.
 ///
 /// A theme maps semantic color slots (``ColoredItemType``) to concrete
-/// colors through an array of ``ColoredItem`` values. Each item pairs a
+/// colors through a set of ``ColoredItem`` values. Each item pairs a
 /// slot with a ``ColorSet`` that can provide separate colors for light and
 /// dark appearances.
 ///
@@ -51,7 +51,7 @@ import UIKit
 ///
 /// ```swift
 /// label.textColor = .titleText    // UIKit
-/// Text("Hello").foregroundStyle(.accent)  // SwiftUI
+/// Text("Hello").foregroundStyle(Color.accent)  // SwiftUI
 /// ```
 ///
 /// - Warning: ``color(for:)`` returns `UIColor.clear` if the requested
@@ -60,11 +60,11 @@ import UIKit
 public struct UITheme: CaseIterable, Equatable, @MainActor EncodedHashable, Sendable {
     // MARK: - Properties
 
-    /// The display name of the theme.
-    public let name: String
-
     /// The colored items that make up this theme's palette.
     public let items: Set<ColoredItem>
+
+    /// The display name of the theme.
+    public let name: String
 
     /// The user interface style this theme applies.
     ///
@@ -79,19 +79,6 @@ public struct UITheme: CaseIterable, Equatable, @MainActor EncodedHashable, Send
     /// themes.
     public static var allCases: [UITheme] {
         (AppSubsystem.delegates.uiThemeList.uiThemes + UITheme.subsystemCases).unique
-    }
-
-    // MARK: - EncodedHashable Conformance
-
-    @MainActor
-    public var hashFactors: [String] {
-        var factors = [String]()
-        factors.append(name)
-        factors.append(contentsOf: items.map(\.set.primary.encodedHash))
-        factors.append(contentsOf: items.compactMap(\.set.variant?.encodedHash))
-        factors.append(contentsOf: items.map(\.type.rawValue))
-        factors.append(.init(style.rawValue))
-        return factors.sorted()
     }
 
     // MARK: - Init
@@ -119,6 +106,19 @@ public struct UITheme: CaseIterable, Equatable, @MainActor EncodedHashable, Send
         )
     }
 
+    // MARK: - EncodedHashable Conformance
+
+    @MainActor
+    public var hashFactors: [String] {
+        var factors = [String]()
+        factors.append(name)
+        factors.append(contentsOf: items.map(\.set.primary.encodedHash))
+        factors.append(contentsOf: items.compactMap(\.set.variant?.encodedHash))
+        factors.append(contentsOf: items.map(\.type.rawValue))
+        factors.append(.init(style.rawValue))
+        return factors.sorted()
+    }
+
     // MARK: - Color for Item
 
     /// Returns the color for the given item type, selecting the appropriate
@@ -133,7 +133,10 @@ public struct UITheme: CaseIterable, Equatable, @MainActor EncodedHashable, Send
     ///   not present in this theme's palette.
     @MainActor
     public func color(for itemType: ColoredItemType) -> UIColor {
-        guard let item = items.first(where: { $0.type == itemType }) else { return .clear }
+        guard let item = items.first(where: { $0.type == itemType }) else {
+            return .clear
+        }
+
         return ThemeService.isDarkModeActive ? (item.set.variant ?? item.set.primary) : item.set.primary
     }
 
@@ -158,27 +161,57 @@ public extension UITheme {
         items: defaultColoredItems
     )
 
+    // MARK: - Computed Properties
+
     private static var defaultColoredItems: Set<Item> {
-        let accent = Item(.accent, set: .init(.systemBlue))
-        let background = Item(.background, set: .init(.white, variant: .black))
-        let disabled = Item(.disabled, set: .init(.systemGray3))
-        let groupedContentBackground = Item(.groupedContentBackground, set: .init(.init(hex: 0xF2F2F7), variant: .init(hex: 0x1C1C1E)))
-
-        let navigationBarBackground = Item(.navigationBarBackground, set: .init(.init(hex: 0xF8F8F8), variant: .init(hex: 0x2A2A2C)))
-        let navigationBarTitle = Item(.navigationBarTitle, set: .init(.black, variant: .white))
-
-        let titleText = Item(.titleText, set: .init(.black, variant: .white))
-        let subtitleText = Item(.subtitleText, set: .init(.systemGray))
-
-        return [
-            accent,
-            background,
-            disabled,
-            groupedContentBackground,
-            navigationBarBackground,
-            navigationBarTitle,
-            titleText,
-            subtitleText,
+        [
+            Item(
+                .accent,
+                set: .init(.systemBlue)
+            ),
+            Item(
+                .background,
+                set: .init(
+                    .white,
+                    variant: .black
+                )
+            ),
+            Item(
+                .disabled,
+                set: .init(.systemGray3)
+            ),
+            Item(
+                .groupedContentBackground,
+                set: .init(
+                    .init(hex: 0xF2F2F7),
+                    variant: .init(hex: 0x1C1C1E)
+                )
+            ),
+            Item(
+                .navigationBarBackground,
+                set: .init(
+                    .init(hex: 0xF8F8F8),
+                    variant: .init(hex: 0x2A2A2C)
+                )
+            ),
+            Item(
+                .navigationBarTitle,
+                set: .init(
+                    .black,
+                    variant: .white
+                )
+            ),
+            Item(
+                .titleText,
+                set: .init(
+                    .black,
+                    variant: .white
+                )
+            ),
+            Item(
+                .subtitleText,
+                set: .init(.systemGray)
+            ),
         ]
     }
 }

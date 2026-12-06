@@ -25,10 +25,10 @@ public extension AppSubsystem.Delegates {
     ///
     /// ```swift
     /// let breadcrumbs = AppSubsystem.delegates.breadcrumbsCapture
-    /// breadcrumbs.startCapture()
+    /// try breadcrumbs.startCapture()
     ///
     /// // Later, when capture is no longer needed:
-    /// breadcrumbs.stopCapture()
+    /// try breadcrumbs.stopCapture()
     /// ```
     ///
     /// Captured images can optionally be saved to the user's photo

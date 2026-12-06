@@ -9,7 +9,9 @@
 import Foundation
 
 enum BuildInfoOverlayViewServiceDependency: DependencyKey {
-    static func resolve(_: DependencyValues) -> BuildInfoOverlayViewService {
+    static func resolve(
+        _: DependencyValues
+    ) -> BuildInfoOverlayViewService {
         .init()
     }
 }

@@ -55,7 +55,9 @@ public enum ThemeService {
             currentThemeID = currentTheme.encodedHash
 
             setStyle()
-            SharedEvent(\.themedViewAppearanceChanged).wrappedValue.send()
+            SharedEvent(\.themedViewAppearanceChanged)
+                .wrappedValue
+                .send()
         }
     }
 
@@ -131,6 +133,7 @@ public enum ThemeService {
             Task.delayed(by: .milliseconds(10)) { @MainActor in
                 setStyle()
             }
+
             return
         }
 

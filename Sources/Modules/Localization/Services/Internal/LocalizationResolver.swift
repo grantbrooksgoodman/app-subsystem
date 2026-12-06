@@ -55,10 +55,16 @@ enum LocalizedStringResolver {
     ) -> String {
         let localizedStrings = localizedStrings(for: source)
 
-        guard !localizedStrings.isEmpty else { return "�" }
+        guard !localizedStrings.isEmpty else {
+            return "�"
+        }
+
         guard let valuesForKey = localizedStrings[key.referent],
               let localizedString = valuesForKey[languageCode] else {
-            guard languageCode != "en" else { return "�" }
+            guard languageCode != "en" else {
+                return "�"
+            }
+
             return string(
                 for: key,
                 language: "en",
@@ -93,7 +99,9 @@ enum LocalizedStringResolver {
             let dictionary = try? PropertyListSerialization.propertyList(
                 from: data,
                 format: nil
-            ) as? [String: [String: String]] else { return .init() }
+            ) as? [String: [String: String]] else {
+            return .init()
+        }
 
         cachedLocalizedStrings.projectedValue.withValue {
             var cachedLocalizedStrings = $0 ?? .init()

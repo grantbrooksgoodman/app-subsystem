@@ -42,7 +42,8 @@ private struct InteractivePopGestureRecognizerDisabledViewModifier: ViewModifier
 
     private let isDisabled: Bool
 
-    @State private var initialValue = InteractivePopGestureRecognizer.isEnabled
+    @State
+    private var initialValue = InteractivePopGestureRecognizer.isEnabled
 
     // MARK: - Init
 
@@ -54,11 +55,15 @@ private struct InteractivePopGestureRecognizerDisabledViewModifier: ViewModifier
 
     func body(content: Content) -> some View {
         content
-            .onAppear { InteractivePopGestureRecognizer.setIsEnabled(!isDisabled) }
+            .onAppear {
+                InteractivePopGestureRecognizer.setIsEnabled(!isDisabled)
+            }
             .onChange(of: isDisabled) { _, newValue in
                 InteractivePopGestureRecognizer.setIsEnabled(!newValue)
             }
-            .onDisappear { InteractivePopGestureRecognizer.setIsEnabled(initialValue) }
+            .onDisappear {
+                InteractivePopGestureRecognizer.setIsEnabled(initialValue)
+            }
     }
 }
 
@@ -68,7 +73,9 @@ public extension View {
     ///
     /// - Parameter isDisabled: Pass `true` to disable the gesture.
     ///   The default is `true`.
-    func interactivePopGestureRecognizerDisabled(_ isDisabled: Bool = true) -> some View {
+    func interactivePopGestureRecognizerDisabled(
+        _ isDisabled: Bool = true
+    ) -> some View {
         modifier(InteractivePopGestureRecognizerDisabledViewModifier(isDisabled))
     }
 }

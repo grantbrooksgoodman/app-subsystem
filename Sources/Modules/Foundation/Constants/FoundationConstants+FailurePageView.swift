@@ -12,7 +12,7 @@ import SwiftUI
 // MARK: - CGFloat
 
 extension FoundationConstants.CGFloats {
-    enum FailureView {
+    enum FailurePageView {
         static let exceptionLabelBottomPadding: CGFloat = 10
         static let exceptionLabelFontSize: CGFloat = 22.5
         static let exceptionLabelHorizontalPadding: CGFloat = 20
@@ -29,7 +29,7 @@ extension FoundationConstants.CGFloats {
 // MARK: - Color
 
 extension FoundationConstants.Colors {
-    enum FailureView {
+    enum FailurePageView {
         static let imageForegroundColor: Color = .red
     }
 }
@@ -37,7 +37,7 @@ extension FoundationConstants.Colors {
 // MARK: - String
 
 extension FoundationConstants.Strings {
-    enum FailureView {
+    enum FailurePageView {
         static let imageSystemName = "exclamationmark.octagon.fill"
     }
 }

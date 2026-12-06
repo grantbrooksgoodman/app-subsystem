@@ -31,7 +31,8 @@ final class RootWindowStatus: ObservableObject {
         didSet { rootView = buildExpiryOverrideTriggered ? .appContent : rootView }
     }
 
-    @Published var rootView: RootView = .appContent
+    @Published
+    var rootView: RootView = .appContent
 
     // MARK: - Init
 
@@ -48,7 +49,8 @@ struct RootWindow: View {
 
     private let view: any View
 
-    @ObservedObject private var status = RootWindowStatus.shared
+    @ObservedObject
+    private var status = RootWindowStatus.shared
 
     // MARK: - Init
 
@@ -56,7 +58,7 @@ struct RootWindow: View {
         self.view = view
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
         switch status.rootView {

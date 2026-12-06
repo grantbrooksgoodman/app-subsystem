@@ -48,7 +48,10 @@ struct BuildInfoOverlayReducer: Reducer {
         /* MARK: Properties */
 
         var buildInfoButtonText = ""
-        var developerModeIndicatorDotColor: Color = AppSubsystem.delegates.buildInfoOverlayDotIndicatorColor?.developerModeIndicatorDotColor ?? .orange
+        var developerModeIndicatorDotColor: Color = AppSubsystem
+            .delegates
+            .buildInfoOverlayDotIndicatorColor?
+            .developerModeIndicatorDotColor ?? .orange
         var isDevModeMenuPresented = false
         var longPressRecognitionDate: Date?
         var shouldUseTranslucentAppearance = false
@@ -84,7 +87,9 @@ struct BuildInfoOverlayReducer: Reducer {
 
         /* MARK: Init */
 
-        init(_ yOffset: CGFloat = 0) {
+        init(
+            _ yOffset: CGFloat = 0
+        ) {
             self.yOffset = yOffset
         }
     }
@@ -95,7 +100,10 @@ struct BuildInfoOverlayReducer: Reducer {
 
     // MARK: - Reduce
 
-    func reduce(into state: inout State, action: Action) -> Effect<Action> {
+    func reduce(
+        into state: inout State,
+        action: Action
+    ) -> Effect<Action> {
         switch action {
         case .viewAppeared: // swiftlint:disable:next line_length
             state.buildInfoButtonText = "\(build.codeName) \(build.bundleVersion) (\(String(build.buildNumber))\(build.milestone.shortString)/\(build.bundleRevision.lowercased()))"
@@ -104,26 +112,38 @@ struct BuildInfoOverlayReducer: Reducer {
             }
 
         case .buildInfoButtonLongPressed:
-            guard build.isDeveloperModeEnabled else { return .none }
+            guard build.isDeveloperModeEnabled else {
+                return .none
+            }
+
             state.longPressRecognitionDate = .now
 
             // A long press while the menu is already presented must
             // neither re-present it nor fall through to the tap.
-            guard !state.isDevModeMenuPresented else { return .none }
+            guard !state.isDevModeMenuPresented else {
+                return .none
+            }
+
             DevModeService.presentMenu()
 
         case .buildInfoButtonTapped:
             // The button's action also fires on release after a
             // recognized long press; that release must not present
-            // the build information sheet over the menu.
+            // the build information alert over the menu.
             if let longPressRecognitionDate = state.longPressRecognitionDate {
                 state.longPressRecognitionDate = nil
-                let elapsed = Date.now.timeIntervalSince(longPressRecognitionDate)
-                guard elapsed > TimeInterval(Floats.longPressTapSuppressionInterval) else { return .none }
+                guard Date.now.timeIntervalSince(longPressRecognitionDate) > TimeInterval(Floats.longPressTapSuppressionInterval) else {
+                    return .none
+                }
             }
 
             return .fireAndForget { @MainActor in
                 viewService.buildInfoButtonTapped()
+            }
+
+        case .sendFeedbackButtonTapped:
+            return .fireAndForget { @MainActor in
+                viewService.sendFeedbackButtonTapped()
             }
 
         case .breadcrumbsDidCapture:
@@ -136,7 +156,10 @@ struct BuildInfoOverlayReducer: Reducer {
             state.isDevModeMenuPresented = isDevModeMenuPresented
 
         case .restoreIndicatorColor:
-            state.developerModeIndicatorDotColor = AppSubsystem.delegates.buildInfoOverlayDotIndicatorColor?.developerModeIndicatorDotColor ?? .orange
+            state.developerModeIndicatorDotColor = AppSubsystem
+                .delegates
+                .buildInfoOverlayDotIndicatorColor?
+                .developerModeIndicatorDotColor ?? .orange
 
         case .rootViewTapped:
             state.shouldUseTranslucentAppearance = true
@@ -148,17 +171,15 @@ struct BuildInfoOverlayReducer: Reducer {
                 cancelInFlight: true
             )
 
-        case .sendFeedbackButtonTapped:
-            return .fireAndForget { @MainActor in
-                viewService.sendFeedbackButtonTapped()
-            }
-
         case let .shouldUseTranslucentAppearanceChanged(shouldUseTranslucentAppearance):
             state.shouldUseTranslucentAppearance = shouldUseTranslucentAppearance
 
         case .updateStatsLabelText:
             state.statsLabelText = state._statsLabelText
-            return .task(priority: .background, delay: .seconds(1)) {
+            return .task(
+                priority: .background,
+                delay: .seconds(1)
+            ) {
                 .updateStatsLabelText
             }
         }

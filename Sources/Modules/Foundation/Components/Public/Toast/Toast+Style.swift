@@ -17,6 +17,11 @@ public extension Toast {
     /// color appropriate for the severity it represents. Use ``none``
     /// when the toast does not require an icon.
     enum Style: Equatable, Sendable {
+        // MARK: - Constants Accessors
+
+        private typealias Colors = FoundationConstants.Colors.ToastView
+        private typealias Strings = FoundationConstants.Strings.ToastView
+
         // MARK: - Cases
 
         /// An error condition that requires the user's attention.
@@ -33,11 +38,6 @@ public extension Toast {
 
         /// No semantic style. The toast displays without an icon.
         case none
-
-        // MARK: - Constants Accessors
-
-        private typealias Colors = FoundationConstants.Colors.ToastView
-        private typealias Strings = FoundationConstants.Strings.ToastView
 
         // MARK: - Properties
 

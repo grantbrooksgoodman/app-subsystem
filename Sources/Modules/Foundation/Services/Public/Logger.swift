@@ -73,8 +73,8 @@ import Translator
 ///
 /// ## Domain Subscription
 ///
-/// The logger only produces output for domains it is subscribed to.
-/// Subscribe or unsubscribe at runtime:
+/// The logger only prints console output for domains it is
+/// subscribed to. Subscribe or unsubscribe at runtime:
 ///
 /// ```swift
 /// Logger.subscribe(to: .networking)
@@ -147,8 +147,6 @@ public enum Logger {
         /// display.
         public static let toast: AlertType = .toast(style: nil)
 
-        /* MARK: Computed Properties */
-
         /// A toast notification that is only shown in prerelease
         /// builds.
         ///
@@ -218,6 +216,39 @@ public enum Logger {
 
     // MARK: - Properties
 
+    /// The file URL of the on-disk session record for the current
+    /// launch.
+    ///
+    /// The session record is a UTF-8 text file stored in the
+    /// temporary directory. A new file is created for each launch and
+    /// is not persisted across sessions.
+    public static let sessionRecordFilePath: URL = {
+        @Dependency(\.fileManager) var fileManager: FileManager
+        return fileManager
+            .temporaryDirectory
+            .appending(path: "\(sessionID.uuidString).txt")
+    }()
+
+    /// Resolved once at first access and never mutated, so no lock is
+    /// needed; the box only vouches for the pointer crossing isolation
+    /// boundaries, which `UnsafeRawPointer` cannot do on its own.
+    @usableFromInline
+    static let swiftUIDynamicSharedObject = UncheckedSendable<UnsafeRawPointer?>(
+        {
+            // Walk loaded images looking for SwiftUI
+            for index in 0 ..< _dyld_image_count() {
+                if let imageName = _dyld_get_image_name(index) {
+                    let imagePath = String(cString: imageName)
+                    if imagePath.hasSuffix("/SwiftUI") ||
+                        imagePath.contains("/SwiftUI.framework/") {
+                        return UnsafeRawPointer(_dyld_get_image_header(index))
+                    }
+                }
+            }
+            return nil
+        }()
+    )
+
     private static let currentTimeLastCalled = LockIsolated(Date.now)
     private static let ioLock = NSRecursiveLock()
     private static let sessionID = UUID()
@@ -229,17 +260,6 @@ public enum Logger {
     private static let _subscribedDomains = LockIsolated([LoggerDomain]())
 
     // MARK: - Computed Properties
-
-    /// The file URL of the on-disk session record for the current
-    /// launch.
-    ///
-    /// The session record is a UTF-8 text file stored in the
-    /// temporary directory. A new file is created for each launch and
-    /// is not persisted across sessions.
-    public static let sessionRecordFilePath: URL = {
-        @Dependency(\.fileManager) var fileManager: FileManager
-        return fileManager.temporaryDirectory.appending(path: "\(sessionID.uuidString).txt")
-    }()
 
     /// The domains whose output is excluded from the on-disk session
     /// record.
@@ -267,30 +287,11 @@ public enum Logger {
 
     /// The domains the logger is currently subscribed to.
     ///
-    /// Only messages logged to a subscribed domain produce output.
+    /// Only messages logged to a subscribed domain appear in the
+    /// console.
     public static var subscribedDomains: [LoggerDomain] {
         _subscribedDomains.wrappedValue
     }
-
-    /// Resolved once at first access and never mutated, so no lock is
-    /// needed; the box only vouches for the pointer crossing isolation
-    /// boundaries, which `UnsafeRawPointer` cannot do on its own.
-    @usableFromInline
-    static let swiftUIDynamicSharedObject = UncheckedSendable<UnsafeRawPointer?>(
-        {
-            // Walk loaded images looking for SwiftUI
-            for index in 0 ..< _dyld_image_count() {
-                if let imageName = _dyld_get_image_name(index) {
-                    let imagePath = String(cString: imageName)
-                    if imagePath.hasSuffix("/SwiftUI") ||
-                        imagePath.contains("/SwiftUI.framework/") {
-                        return UnsafeRawPointer(_dyld_get_image_header(index))
-                    }
-                }
-            }
-            return nil
-        }()
-    )
 
     private static var elapsedTime: String {
         let time = String(abs(currentTimeLastCalled.wrappedValue.seconds(from: Date.now)))
@@ -302,8 +303,8 @@ public enum Logger {
     /// Subscribes the logger to the given domain.
     ///
     /// After subscribing, messages logged to this domain appear in
-    /// the console and are written to the session record. Subscribing
-    /// to a domain that is already subscribed has no effect.
+    /// the console. Subscribing to a domain that is already
+    /// subscribed has no effect.
     ///
     /// - Parameter domain: The domain to subscribe to.
     public static func subscribe(to domain: LoggerDomain) {
@@ -322,9 +323,10 @@ public enum Logger {
 
     /// Unsubscribes the logger from the given domain.
     ///
-    /// After unsubscribing, messages logged to this domain are
-    /// silently ignored. Unsubscribing from a domain that is not
-    /// currently subscribed has no effect.
+    /// After unsubscribing, messages logged to this domain no longer
+    /// appear in the console, but are still written to the session
+    /// record unless the domain is excluded from it. Unsubscribing
+    /// from a domain that is not currently subscribed has no effect.
     ///
     /// - Parameter domain: The domain to unsubscribe from.
     public static func unsubscribe(from domain: LoggerDomain) {
@@ -347,7 +349,9 @@ public enum Logger {
     ///
     /// - Parameter domainsExcludedFromSessionRecord: The domains to
     ///   exclude.
-    public static func setDomainsExcludedFromSessionRecord(_ domainsExcludedFromSessionRecord: [LoggerDomain]) {
+    public static func setDomainsExcludedFromSessionRecord(
+        _ domainsExcludedFromSessionRecord: [LoggerDomain]
+    ) {
         _domainsExcludedFromSessionRecord.wrappedValue = domainsExcludedFromSessionRecord
     }
 
@@ -370,7 +374,9 @@ public enum Logger {
     ///
     /// - Parameter reportsErrorsAutomatically: A Boolean value that
     ///   indicates whether automatic reporting is enabled.
-    public static func setReportsErrorsAutomatically(_ reportsErrorsAutomatically: Bool) {
+    public static func setReportsErrorsAutomatically(
+        _ reportsErrorsAutomatically: Bool
+    ) {
         _reportsErrorsAutomatically.wrappedValue = reportsErrorsAutomatically
     }
 
@@ -408,7 +414,8 @@ public enum Logger {
             exception,
             domain: domain,
             with: alertType
-        ), showRuntimeWarning {
+        ),
+           showRuntimeWarning {
             _runtimeWarn(
                 exception.descriptor,
                 domain: domain
@@ -448,7 +455,8 @@ public enum Logger {
             exception,
             domain: domain,
             with: alertType
-        ), showRuntimeWarning {
+        ),
+           showRuntimeWarning {
             _runtimeWarn(
                 exception.descriptor,
                 domain: domain
@@ -483,7 +491,8 @@ public enum Logger {
             exception,
             domain: domain,
             with: alertType
-        ), showRuntimeWarning {
+        ),
+           showRuntimeWarning {
             _runtimeWarn(
                 exception.descriptor,
                 domain: domain
@@ -537,7 +546,8 @@ public enum Logger {
             domain: domain,
             with: alertType,
             metadata: metadata
-        ), showRuntimeWarning {
+        ),
+           showRuntimeWarning {
             _runtimeWarn(
                 text,
                 domain: domain
@@ -558,7 +568,10 @@ public enum Logger {
 
         func showAlertIfNeeded() {
             guard let alertType else { return }
-            showAlert(alertType, exception: exception)
+            showAlert(
+                alertType,
+                exception: exception
+            )
         }
 
         if _filter.wrappedValue == .reportableExceptionsOnly,
@@ -594,6 +607,7 @@ public enum Logger {
                 domain: domain,
                 line: lineNumber
             )
+
             return true
         }
 
@@ -601,7 +615,10 @@ public enum Logger {
         let headerDelimiter = headerAffix.isEmpty ? "" : " "
         let headerInfix = "\(fileName) | \(domain.rawValue.camelCaseToHumanReadable.uppercased()) | \(dateFormatter.string(from: Date.now))"
         let header = "----- \(headerAffix)\(headerDelimiter)\(headerInfix)\(headerDelimiter)\(headerAffix) -----"
-        let footer = String(repeating: "-", count: header.count)
+        let footer = String(
+            repeating: "-",
+            count: header.count
+        )
 
         var exceptionString = "\(exception.descriptor) (\(exception.code))"
         if let userInfo = exception.userInfo {
@@ -635,7 +652,10 @@ public enum Logger {
 
         func showAlertIfNeeded() {
             guard let alertType else { return }
-            showAlert(alertType, text: text)
+            showAlert(
+                alertType,
+                text: text
+            )
         }
 
         if _filter.wrappedValue == .exceptionsOnly ||
@@ -663,11 +683,15 @@ public enum Logger {
                 domain: domain,
                 line: lineNumber
             )
+
             return true
         }
 
         let header = "----- \(fileName) | \(domain.rawValue.camelCaseToHumanReadable.uppercased()) | \(dateFormatter.string(from: Date.now)) -----"
-        let footer = String(repeating: "-", count: header.count)
+        let footer = String(
+            repeating: "-",
+            count: header.count
+        )
 
         log(
             "\n\(header)\n\(sender).\(functionName)() [\(lineNumber)]\(elapsedTime)\n\(text)\n\(footer)\n",
@@ -678,6 +702,100 @@ public enum Logger {
     }
 
     // MARK: - Streaming
+
+    /// Closes the currently open log stream.
+    ///
+    /// An optional final message can be included in the closing
+    /// footer when its line number is also provided. After the
+    /// stream is closed, subsequent log calls produce standalone
+    /// entries as usual.
+    ///
+    /// If no stream is currently open, this method has no effect
+    /// unless a `message` is provided, in which case the message is
+    /// logged as a standalone entry.
+    ///
+    /// - Parameters:
+    ///   - message: An optional message to include in the closing
+    ///     footer.
+    ///   - domain: The domain to log to. The default is ``LoggerDomain/general``.
+    ///   - onLine: The source line number to include alongside the
+    ///     closing message.
+    public static func closeStream(
+        message: String? = nil,
+        domain: LoggerDomain = .general,
+        onLine: Int? = nil
+    ) {
+        @Dependency(\.loggerDateFormatter) var dateFormatter: DateFormatter
+
+        if _filter.wrappedValue == .exceptionsOnly ||
+            _filter.wrappedValue == .reportableExceptionsOnly {
+            return
+        }
+
+        defer {
+            streamOpen.wrappedValue = false
+            currentTimeLastCalled.wrappedValue = Date.now
+        }
+
+        guard streamOpen.wrappedValue else {
+            guard let message else { return }
+            return log(
+                message,
+                sender: self
+            )
+        }
+
+        guard let message,
+              let onLine else {
+            return log(
+                "*---------- STREAM CLOSED @ \(dateFormatter.string(from: Date.now)) ----------*\n",
+                domain: domain,
+                addPrecedingNewline: true
+            )
+        }
+
+        log(
+            "[\(onLine)]: \(message)\(elapsedTime)\n*---------- STREAM CLOSED @ \(dateFormatter.string(from: Date.now)) ----------*\n",
+            domain: domain,
+            addPrecedingNewline: true
+        )
+    }
+
+    /// Appends a message to the currently open log stream.
+    ///
+    /// Each entry is prefixed with the source line number and
+    /// suffixed with the elapsed time since the last log call. If no
+    /// stream is currently open, the message is logged as a
+    /// standalone entry instead.
+    ///
+    /// - Parameters:
+    ///   - message: The message to append.
+    ///   - domain: The domain to log to. The default is ``LoggerDomain/general``.
+    ///   - line: The source line number. The default is the caller's
+    ///     line.
+    public static func logToStream(
+        _ message: String,
+        domain: LoggerDomain = .general,
+        line: Int = #line
+    ) {
+        if _filter.wrappedValue == .exceptionsOnly ||
+            _filter.wrappedValue == .reportableExceptionsOnly {
+            return
+        }
+
+        guard streamOpen.wrappedValue else {
+            return log(
+                message,
+                sender: self
+            )
+        }
+
+        log(
+            "[\(line)]: \(message)\(elapsedTime)",
+            domain: domain,
+            addPrecedingNewline: true
+        )
+    }
 
     /// Opens a log stream for grouping related entries under a
     /// single header.
@@ -761,94 +879,6 @@ public enum Logger {
         )
     }
 
-    /// Appends a message to the currently open log stream.
-    ///
-    /// Each entry is prefixed with the source line number and
-    /// suffixed with the elapsed time since the last log call. If no
-    /// stream is currently open, the message is logged as a
-    /// standalone entry instead.
-    ///
-    /// - Parameters:
-    ///   - message: The message to append.
-    ///   - domain: The domain to log to. The default is ``LoggerDomain/general``.
-    ///   - line: The source line number. The default is the caller's
-    ///     line.
-    public static func logToStream(
-        _ message: String,
-        domain: LoggerDomain = .general,
-        line: Int = #line
-    ) {
-        if _filter.wrappedValue == .exceptionsOnly ||
-            _filter.wrappedValue == .reportableExceptionsOnly {
-            return
-        }
-
-        guard streamOpen.wrappedValue else {
-            log(message, sender: self)
-            return
-        }
-
-        log(
-            "[\(line)]: \(message)\(elapsedTime)",
-            domain: domain,
-            addPrecedingNewline: true
-        )
-    }
-
-    /// Closes the currently open log stream.
-    ///
-    /// An optional final message can be included in the closing
-    /// footer. After the stream is closed, subsequent log calls
-    /// produce standalone entries as usual.
-    ///
-    /// If no stream is currently open, this method has no effect
-    /// unless a `message` is provided, in which case the message is
-    /// logged as a standalone entry.
-    ///
-    /// - Parameters:
-    ///   - message: An optional message to include in the closing
-    ///     footer.
-    ///   - domain: The domain to log to. The default is ``LoggerDomain/general``.
-    ///   - onLine: The source line number to include alongside the
-    ///     closing message.
-    public static func closeStream(
-        message: String? = nil,
-        domain: LoggerDomain = .general,
-        onLine: Int? = nil
-    ) {
-        @Dependency(\.loggerDateFormatter) var dateFormatter: DateFormatter
-
-        if _filter.wrappedValue == .exceptionsOnly ||
-            _filter.wrappedValue == .reportableExceptionsOnly {
-            return
-        }
-
-        defer {
-            streamOpen.wrappedValue = false
-            currentTimeLastCalled.wrappedValue = Date.now
-        }
-
-        guard streamOpen.wrappedValue else {
-            guard let message else { return }
-            return log(message, sender: self)
-        }
-
-        guard let message,
-              let onLine else {
-            return log(
-                "*---------- STREAM CLOSED @ \(dateFormatter.string(from: Date.now)) ----------*\n",
-                domain: domain,
-                addPrecedingNewline: true
-            )
-        }
-
-        log(
-            "[\(onLine)]: \(message)\(elapsedTime)\n*---------- STREAM CLOSED @ \(dateFormatter.string(from: Date.now)) ----------*\n",
-            domain: domain,
-            addPrecedingNewline: true
-        )
-    }
-
     // MARK: - Auxiliary
 
     @_transparent
@@ -877,32 +907,11 @@ public enum Logger {
         return true
     }
 
-    private static func fallbackLog(
-        _ text: String,
-        domain: LoggerDomain = .general,
-        with alertType: AlertType? = .none
-    ) {
-        @Dependency(\.loggerDateFormatter) var dateFormatter: DateFormatter
-
-        func showAlertIfNeeded() {
-            guard let alertType else { return }
-            showAlert(alertType, text: text)
+    private static func format(userInfo parameters: [String: Any]) -> String {
+        guard !parameters.isEmpty else {
+            return ""
         }
 
-        let header = "----- \(domain.rawValue.camelCaseToHumanReadable.uppercased()) | \(dateFormatter.string(from: Date.now)) -----"
-        let footer = String(repeating: "-", count: header.count)
-
-        log(
-            "\n\(header)\n[IMPROPERLY FORMATTED METADATA]\n\(text)\n\(footer)\n",
-            domain: domain
-        )
-
-        currentTimeLastCalled.wrappedValue = Date.now
-        showAlertIfNeeded()
-    }
-
-    private static func format(userInfo parameters: [String: Any]) -> String {
-        guard !parameters.isEmpty else { return "" }
         if parameters.count == 1,
            let (key, value) = parameters.first {
             return "[\(key): \(value)]"
@@ -937,10 +946,10 @@ public enum Logger {
             print(text)
         }
 
-        guard !_domainsExcludedFromSessionRecord.wrappedValue.contains(domain) else { return }
-
-        let text = addPrecedingNewline ? "\n\(text)" : text
-        guard let data = text.data(using: .utf8) else { return }
+        guard !_domainsExcludedFromSessionRecord
+            .wrappedValue
+            .contains(domain),
+            let data = (addPrecedingNewline ? "\n\(text)" : text).data(using: .utf8) else { return }
 
         do {
             let fileHandle = try FileHandle(forWritingTo: sessionRecordFilePath)
@@ -953,7 +962,10 @@ public enum Logger {
             error.domain == NSCocoaErrorDomain {
             var initialData = utf8BOM
             initialData.append(data)
-            try? initialData.write(to: sessionRecordFilePath, options: .atomic)
+            try? initialData.write(
+                to: sessionRecordFilePath,
+                options: .atomic
+            )
         } catch {
             return
         }
@@ -965,7 +977,6 @@ public enum Logger {
         text: String? = nil
     ) {
         Task { @MainActor in
-            @Dependency(\.build) var build: Build
             @Dependency(\.coreKit) var core: CoreKit
 
             guard let userFacingDescriptor = exception?.userFacingDescriptor ?? text else { return }
@@ -975,9 +986,8 @@ public enum Logger {
             let mockTimedOutException: Exception = .timedOut(metadata: .init(sender: self))
             let notGenericDescriptor = userFacingDescriptor != mockGenericException.userFacingDescriptor
             let notTimedOutDescriptor = userFacingDescriptor != mockTimedOutException.userFacingDescriptor
-            let hasUserFacingDescriptor = exception?.descriptor != exception?.userFacingDescriptor
 
-            let shouldTranslate = hasUserFacingDescriptor && notGenericDescriptor && notTimedOutDescriptor
+            let shouldTranslate = exception?.descriptor != exception?.userFacingDescriptor && notGenericDescriptor && notTimedOutDescriptor
 
             switch type {
             case .errorAlert:
@@ -1057,15 +1067,20 @@ public enum Logger {
     }
 }
 
-/* MARK: AlertKit LoggerDelegate */
-
 extension Logger {
     struct AlertKitLogger: AlertKit.LoggerDelegate {
+        // MARK: - Properties
+
         var reportsErrorsAutomatically: Bool {
             Logger._reportsErrorsAutomatically.wrappedValue
         }
 
+        // MARK: - Init
+
         init() {}
+
+        // MARK: - Methods
+
         func log(
             _ text: String,
             sender: Any,
@@ -1085,11 +1100,14 @@ extension Logger {
     }
 }
 
-/* MARK: TranslationLoggerDelegate */
-
 extension Logger {
     struct TranslationLogger: TranslationLoggerDelegate {
+        // MARK: - Init
+
         init() {}
+
+        // MARK: - Methods
+
         func log(
             _ text: String,
             sender: Any,
@@ -1108,8 +1126,6 @@ extension Logger {
         }
     }
 }
-
-/* MARK: DateFormatter Dependency */
 
 private enum LoggerDateFormatterDependency: DependencyKey {
     static func resolve(_: DependencyValues) -> DateFormatter {

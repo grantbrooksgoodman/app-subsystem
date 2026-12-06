@@ -25,7 +25,7 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                 toggleGlassTintingAction,
                 toggleTimebombAction,
                 viewLoggerSessionRecordAction,
-            ].compactMap(\.self)
+            ]
 
             if UITheme.allCases.count > 1 {
                 availableActions.append(changeThemeAction)
@@ -487,7 +487,7 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
             )
         }
 
-        private static var toggleGlassTintingAction: DevModeAction? {
+        private static var toggleGlassTintingAction: DevModeAction {
             @Sendable
             func toggleGlassTinting() {
                 MainActor.assumeIsolated {
@@ -502,10 +502,8 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                 }
             }
 
-            let isFullyV26Compatible = MainActor.assumeIsolated { UIApplication.isFullyV26Compatible }
             let isGlassTintingEnabled = MainActor.assumeIsolated { UIApplication.isGlassTintingEnabled }
 
-            guard isFullyV26Compatible else { return nil }
             return .init(
                 title: "Glass Tinting",
                 iconConfiguration: .init(

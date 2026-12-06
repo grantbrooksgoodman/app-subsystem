@@ -55,7 +55,6 @@ struct DevModeMenuView: View {
                 }
         }
         .accentColor(Color.accent)
-        .if(!UIApplication.isFullyV26Compatible) { $0.ignoresSafeArea() }
         .onFirstAppear {
             viewModel.send(.viewAppeared)
         }
@@ -139,29 +138,15 @@ struct DevModeMenuView: View {
         ThemedView(
             redrawsOnAppearanceChange: !isRoot
         ) {
-            if UIApplication.isFullyV26Compatible {
-                contentView(for: path)
-                    .header(
-                        .text(.init(title)),
-                        rightItem: isRoot ? .doneButton(
-                            foregroundColor: .titleText
-                        ) { viewModel.send(.doneHeaderItemTapped) } : nil,
-                        attributes: .init(sizeClass: .sheet),
-                        embedsInNavigationWindow: false
-                    )
-            } else {
-                contentView(for: path)
-                    .header(
-                        leftItem: isRoot ? nil : .backButton { viewModel.send(.backHeaderItemTapped) },
-                        .text(.init(
-                            title,
-                            foregroundColor: .navigationBarTitle
-                        )),
-                        rightItem: isRoot ? .doneButton { viewModel.send(.doneHeaderItemTapped) } : nil,
-                        attributes: .init(sizeClass: .sheet),
-                        popGestureAction: isRoot ? nil : { viewModel.send(.backHeaderItemTapped) }
-                    )
-            }
+            contentView(for: path)
+                .header(
+                    .text(.init(title)),
+                    rightItem: isRoot ? .doneButton(
+                        foregroundColor: .titleText
+                    ) { viewModel.send(.doneHeaderItemTapped) } : nil,
+                    attributes: .init(sizeClass: .sheet),
+                    embedsInNavigationWindow: false
+                )
         }
     }
 

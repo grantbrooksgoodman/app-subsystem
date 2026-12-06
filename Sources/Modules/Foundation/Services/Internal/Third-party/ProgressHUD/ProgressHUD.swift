@@ -84,7 +84,7 @@ final class ProgressHUD: UIView {
     // MARK: - Init
 
     private convenience init() {
-        self.init(frame: UIScreen.main.bounds)
+        self.init(frame: UIApplication.shared.mainScreen.bounds)
         alpha = 0
     }
 

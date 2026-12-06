@@ -143,15 +143,11 @@ struct ToastView: View {
             }
             .padding()
         }
-        .if(
-            UIApplication.isFullyV26Compatible && colorPalette?.background == nil
-        ) {
+        .ifLet(colorPalette?.background) {
+            $0.background($1)
+        } else: {
             $0.glassEffect(
                 shape: RoundedRectangle(cornerRadius: Floats.bannerCornerRadius)
-            )
-        } else: {
-            $0.background(
-                colorPalette?.background ?? .navigationBarBackground
             )
         }
         .frame(maxWidth: .infinity)
@@ -236,24 +232,7 @@ struct ToastView: View {
         }
         .padding(.horizontal, Floats.capsulePrimaryHorizontalPadding)
         .padding(.vertical, Floats.capsuleVerticalPadding)
-        .if(
-            UIApplication.isFullyV26Compatible
-        ) {
-            $0.glassEffect()
-        } else: {
-            $0
-                .background(Color.navigationBarBackground)
-                .clipShape(Capsule())
-                .overlay(
-                    Capsule()
-                        .stroke(
-                            Colors.capsuleOverlayStroke.opacity(
-                                Floats.capsuleOverlayStrokeColorOpacity
-                            ),
-                            lineWidth: Floats.capsuleOverlayStrokeLineWidth
-                        )
-                )
-        }
+        .glassEffect()
         .frame(maxWidth: .infinity)
         .shadow(
             color: Colors.capsuleShadowColor.opacity(Floats.capsuleShadowColorOpacity),

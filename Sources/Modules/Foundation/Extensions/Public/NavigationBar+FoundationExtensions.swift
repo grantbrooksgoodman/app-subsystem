@@ -7,9 +7,6 @@
 
 /* Native */
 import Foundation
-
-/* Native */
-import Foundation
 import UIKit
 
 @MainActor
@@ -26,6 +23,11 @@ public extension NavigationBar {
     }
 
     // MARK: - Properties
+
+    private static let platterGlassViewDescriptors: Set<String> = [
+        "PlatterGlassView", // iOS 26
+        "UIPlatformGlassInteractionView", // iOS 27
+    ]
 
     private static var isObservingTraitCollectionChanges = false
     private static var knownTintedItems = [Int: UIColor]()
@@ -117,7 +119,10 @@ public extension NavigationBar {
         }
     }
 
-    private static func _setItemGlassTint(_ color: UIColor, for placement: ItemPlacement) {
+    private static func _setItemGlassTint(
+        _ color: UIColor,
+        for placement: ItemPlacement
+    ) {
         @Dependency(\.coreKit.ui) var coreUI: CoreKit.UI
         @Dependency(\.uiApplication) var uiApplication: UIApplication
 
@@ -135,7 +140,9 @@ public extension NavigationBar {
 
             return containerView?
                 .traversedSubviews
-                .filter { $0.descriptor == "PlatterGlassView" }
+                .filter {
+                    platterGlassViewDescriptors.contains($0.descriptor)
+                }
         }
 
         var leadingItem: UIView? {

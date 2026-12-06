@@ -53,6 +53,7 @@ public extension ListRowView {
         ///   - isInspectable: Whether the text supports inspection.
         ///     The default is `false`.
         ///   - cornerRadius: The corner radius for standalone rows.
+        ///     The default is `20`.
         ///   - imageView: An optional closure returning a leading
         ///     image.
         @MainActor
@@ -64,7 +65,7 @@ public extension ListRowView {
             innerTextColor: Color = .titleText,
             isEnabled: Bool = true,
             isInspectable: Bool = false,
-            cornerRadius: CGFloat = UIApplication.isFullyV26Compatible ? 20 : 10,
+            cornerRadius: CGFloat = 20,
             imageView: (() -> any View)? = nil
         ) {
             self.interaction = interaction

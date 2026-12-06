@@ -91,7 +91,7 @@ AppSubsystem is organized around several key concepts:
 
 | Platform | Minimum Version |
 | --- | --- |
-| iOS | 18.0 |
+| iOS | 26.0 |
 
 ---
 
@@ -109,9 +109,11 @@ A setup script creates the required files in an existing Xcode project:
 |---|---|
 | `--target` | Path to the `.xcodeproj` bundle. When omitted, the script searches the current working directory for a `.xcodeproj` and infers the target name from its filename. |
 
-The script creates `AppDelegate.swift`, `ContentView.swift`, `SceneDelegate.swift`, `Info.plist`, and `LocalizedStrings.plist`. It also removes any existing `@main` entry point, adds the AppSubsystem package dependency, configures build settings (`ENABLE_USER_SCRIPT_SANDBOXING`, `GENERATE_INFOPLIST_FILE`, `INFOPLIST_FILE`), adds the Run Script build phase, removes `Info.plist` from Copy Bundle Resources, and sets `OS_ACTIVITY_MODE = disable` in the scheme's environment variables automatically.
+The script creates `AppDelegate.swift`, `ContentView.swift`, `SceneDelegate.swift`, `Info.plist`, and `LocalizedStrings.plist`. It also removes any existing `@main` entry point, adds the AppSubsystem package dependency, configures build settings (`ENABLE_USER_SCRIPT_SANDBOXING`, `GENERATE_INFOPLIST_FILE`, `INFOPLIST_FILE`, `SUPPORTED_PLATFORMS`, `TARGETED_DEVICE_FAMILY`), adds the Run Script build phase, excludes `Info.plist` from Copy Bundle Resources, and sets `OS_ACTIVITY_MODE = disable` in the scheme's environment variables automatically.
 
 See [`bootstrap.sh`](Sources/Resources/bootstrap.sh) for details. To set things up manually instead, follow the steps below.
+
+> **Note:** The script supports projects in the Xcode 27 project format only. For a project in an earlier format, follow the manual steps.
 
 ### Manual Setup
 
@@ -236,8 +238,6 @@ The `Info.plist` must include all the keys shown below. Scene configuration valu
             </array>
         </dict>
     </dict>
-    <key>UIDesignRequiresCompatibility</key>
-    <false/>
     <key>UILaunchStoryboardName</key>
     <string>LaunchScreen</string>
     <key>UISupportedInterfaceOrientations</key>
@@ -296,6 +296,8 @@ Set the following in the target's **Build Settings**:
 | `ENABLE_USER_SCRIPT_SANDBOXING` | `NO` | Allows the run-script phase to modify the property list. |
 | `GENERATE_INFOPLIST_FILE` | `NO` | Tells Xcode to use the custom `Info.plist` rather than generating one. |
 | `INFOPLIST_FILE` | `$(TARGET_NAME)/Info.plist` | Specifies the property list path for the build system – adjust the value if `Info.plist` is in a different location. |
+| `SUPPORTED_PLATFORMS` | `iphoneos iphonesimulator` | Restricts the target to iOS. |
+| `TARGETED_DEVICE_FAMILY` | `1,2` | Limits the target to iPhone and iPad. |
 
 #### 7. (Optional) Suppress System Log Output
 
@@ -1088,4 +1090,4 @@ AppSubsystem builds on three companion packages:
 
 ---
 
-&copy; NEOTechnica Corporation. All rights reserved.
+© NEOTechnica Corporation. All rights reserved.

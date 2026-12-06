@@ -13,33 +13,17 @@ public extension UIApplication {
     // MARK: - Properties
 
     /// A Boolean value indicating whether the device is running
-    /// iOS 26 or later.
-    static let iOS26IsAvailable: Bool = {
-        if #available(iOS 26, *) { return true }
+    /// iOS 28 or later.
+    static let iOS28IsAvailable: Bool = {
+        if #available(iOS 28, *) { return true }
         return false
     }()
 
-    /// A Boolean value indicating whether the device is running
-    /// iOS 27 or later.
-    static let iOS27IsAvailable: Bool = {
-        if #available(iOS 27, *) { return true }
-        return false
-    }()
-
-    /// A Boolean value indicating whether the app is running on
-    /// iOS 26 or later, was compiled for it, and does not require
-    /// pre-iOS 26 design compatibility.
-    static let isFullyV26Compatible: Bool = !UIApplication.bundleRequiresPreV26Design &&
-        UIApplication.iOS26IsAvailable &&
-        UIApplication.isCompiledForV26OrLater
-
-    /// A Boolean value indicating whether glass tinting is enabled
-    /// and the app is fully iOS 26 compatible.
+    /// A Boolean value indicating whether glass tinting is
+    /// enabled.
     static var isGlassTintingEnabled: Bool {
         @Persistent(.isGlassTintingEnabled) var isGlassTintingEnabled: Bool?
-        guard UIApplication.isFullyV26Compatible,
-              isGlassTintingEnabled == true else { return false }
-        return true
+        return isGlassTintingEnabled == true
     }
 
     /// The current first responder view, or `nil`.
@@ -73,7 +57,9 @@ public extension UIApplication {
 
     /// The screen associated with the main window.
     var mainScreen: UIScreen {
-        mainWindow?.screen ?? .main
+        mainWindow?.screen ?? (
+            MainScreenProvider() as MainScreenProviding
+        ).mainScreen
     }
 
     /// The app's root window, or the key window if the root window cannot be resolved.
@@ -153,21 +139,6 @@ public extension UIApplication {
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
     }
-
-    private static let bundleRequiresPreV26Design: Bool = {
-        @Dependency(\.mainBundle) var mainBundle: Bundle
-        return mainBundle.object(
-            forInfoDictionaryKey: "UIDesignRequiresCompatibility"
-        ) as? Bool ?? false
-    }()
-
-    private static let isCompiledForV26OrLater: Bool = {
-        #if compiler(>=6.2)
-        return true
-        #else
-        return false
-        #endif
-    }()
 
     // MARK: - Methods
 
@@ -334,4 +305,17 @@ public extension UIApplication {
 
         return baseVC
     }
+}
+
+@MainActor
+private protocol MainScreenProviding {
+    var mainScreen: UIScreen { get }
+}
+
+// Accessing `UIScreen.main` through a protocol witness
+// avoids its deprecation warning.
+private struct MainScreenProvider: MainScreenProviding {
+    // NIT: FIXME at a later date.
+    @available(iOS, deprecated: 26.0)
+    var mainScreen: UIScreen { .main }
 }

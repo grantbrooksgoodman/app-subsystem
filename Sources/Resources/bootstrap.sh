@@ -6,7 +6,8 @@
 #
 #  This script scaffolds the source files, build settings, build
 #  phases, package dependencies, and scheme environment variables
-#  required to adopt AppSubsystem in an existing Xcode project.
+#  required to adopt AppSubsystem in an existing Xcode project. The
+#  project must use the Xcode 27 project format (project.xcproj).
 #
 #  Usage:
 #
@@ -338,8 +339,6 @@ else
             </array>
         </dict>
     </dict>
-    <key>UIDesignRequiresCompatibility</key>
-    <false/>
     <key>UILaunchStoryboardName</key>
     <string>LaunchScreen</string>
     <key>UISupportedInterfaceOrientations</key>
@@ -561,7 +560,7 @@ echo ""
 
 
 # ===================================================================
-# MARK: - Configure project.pbxproj
+# MARK: - Configure project.xcproj
 # ===================================================================
 #
 # All project file modifications are handled by a single inline
@@ -570,25 +569,31 @@ echo ""
 #
 # The script performs four operations:
 #
-#   1. Adjust build settings (sandboxing, plist generation, plist path).
+#   1. Adjust build settings (sandboxing, plist generation, plist path,
+#      supported platforms).
 #   2. Add the "Stamp Build Date" run-script build phase.
-#   3. Remove Info.plist from Copy Bundle Resources.
+#   3. Exclude Info.plist from the target's synchronized folder.
 #   4. Add the AppSubsystem Swift Package dependency.
+#
+# The project file is edited as a JSON document and then handed to
+# xcodebuild, which rewrites it in Xcode's canonical layout.
 
 xcode_project_bundle=$(find . -maxdepth 1 -name "*.xcodeproj" -print -quit)
+project_file_path=""
 
 if [[ -z "$xcode_project_bundle" ]]; then
     log_warning "No .xcodeproj found – configure project settings manually (see README)."
 elif ! command -v python3 &>/dev/null; then
     log_warning "python3 not found – configure project settings manually (see README)."
 else
-    project_file_path="$xcode_project_bundle/project.pbxproj"
+    project_file_path="$xcode_project_bundle/project.xcproj"
 
     if [[ -f "$project_file_path" ]]; then
-        python3 - "$project_file_path" "$target_name" << 'PYTHON_SCRIPT'
-import re
+        python3 - "$project_file_path" "$target_name" "$xcode_project_bundle" << 'PYTHON_SCRIPT'
+import copy
+import json
+import subprocess
 import sys
-import uuid
 
 
 # ===================================================================
@@ -597,20 +602,18 @@ import uuid
 
 project_file_path = sys.argv[1]
 target_name = sys.argv[2]
+xcode_project_bundle = sys.argv[3]
 
 with open(project_file_path, "r") as file_handle:
-    project_content = file_handle.read()
+    original_content = file_handle.read()
 
-original_content = project_content
 status_messages = []
 
 # Terminal formatting (ANSI codes, safe for any terminal).
-BOLD = "\033[1m"
 DIM = "\033[2m"
 RESET = "\033[0m"
 GREEN = "\033[32m"
 YELLOW = "\033[33m"
-CYAN = "\033[36m"
 
 def log_created(description):
     status_messages.append(f"  {GREEN}✓{RESET}  Created   {description}")
@@ -621,19 +624,76 @@ def log_updated(description):
 def log_skipped(description):
     status_messages.append(f"  {DIM}–  Skipped   {description}{RESET}")
 
+def log_warning(description):
+    status_messages.append(f"  {YELLOW}!{RESET}  Warning   {description}")
+
 def log_detail(description):
     status_messages.append(f"              {description}")
 
-def generate_uuid():
-    """Generate a 24-character uppercase hex UUID for use in pbxproj."""
-    return uuid.uuid4().hex[:24].upper()
+def print_status_messages():
+    for message in status_messages:
+        print(message)
+
+def strip_trailing_commas(text):
+    """Remove the trailing commas Xcode writes, which JSON forbids."""
+    characters = []
+    index = 0
+    is_inside_string = False
+
+    while index < len(text):
+        character = text[index]
+
+        if is_inside_string:
+            characters.append(character)
+            if character == "\\":
+                characters.append(text[index + 1])
+                index += 1
+            elif character == '"':
+                is_inside_string = False
+        elif character == '"':
+            is_inside_string = True
+            characters.append(character)
+        elif character == "," and text[index + 1:].lstrip()[:1] in ("]", "}"):
+            pass
+        else:
+            characters.append(character)
+
+        index += 1
+
+    return "".join(characters)
+
+try:
+    project = json.loads(strip_trailing_commas(original_content))
+except ValueError:
+    log_warning(f"Could not parse {project_file_path} – configure project settings manually.")
+    print_status_messages()
+    sys.exit(0)
+
+original_project = copy.deepcopy(project)
+
+target = next(
+    (
+        candidate for candidate in project.get("targets", [])
+        if candidate.get("name") == target_name
+    ),
+    None,
+)
+
+if target is None:
+    log_warning(f'Could not find target "{target_name}" – configure project settings manually.')
+    print_status_messages()
+    sys.exit(0)
+
+project_build_settings = project.setdefault("build-settings", {})
+target_build_settings = target.setdefault("build-settings", {})
+build_phases = target.setdefault("build-phases", [])
 
 
 # ===================================================================
 # 1. Build Settings
 # ===================================================================
 #
-# Three settings must be configured:
+# Five settings must be configured:
 #
 #   ENABLE_USER_SCRIPT_SANDBOXING = NO
 #       Allows the run-script build phase to write to the Info.plist.
@@ -644,55 +704,67 @@ def generate_uuid():
 #
 #   INFOPLIST_FILE = "<target>/Info.plist"
 #       Points the build system to the correct plist path.
+#
+#   SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"
+#   TARGETED_DEVICE_FAMILY = "1,2"
+#       Restrict the target to iOS. Xcode's default app template also
+#       targets macOS and visionOS, which AppSubsystem does not support.
+
+def disable_build_setting(build_settings, setting_name):
+    """Set the setting, and any conditional variant of it, to NO."""
+    did_change = False
+
+    for key, value in build_settings.items():
+        if key.split("[")[0] == setting_name and value == "YES":
+            build_settings[key] = "NO"
+            did_change = True
+
+    return did_change
+
+changed_build_settings = []
+
+for setting_name in ("ENABLE_USER_SCRIPT_SANDBOXING", "GENERATE_INFOPLIST_FILE"):
+    did_disable = [
+        disable_build_setting(build_settings, setting_name)
+        for build_settings in (project_build_settings, target_build_settings)
+    ]
+
+    if any(did_disable):
+        changed_build_settings.append(f"{setting_name} = NO")
 
 info_plist_build_setting_value = f"{target_name}/Info.plist"
-build_settings_changed = False
 
-if "ENABLE_USER_SCRIPT_SANDBOXING = YES" in project_content:
-    project_content = project_content.replace(
-        "ENABLE_USER_SCRIPT_SANDBOXING = YES",
-        "ENABLE_USER_SCRIPT_SANDBOXING = NO",
-    )
-    build_settings_changed = True
+if target_build_settings.get("INFOPLIST_FILE") != info_plist_build_setting_value:
+    target_build_settings["INFOPLIST_FILE"] = info_plist_build_setting_value
+    changed_build_settings.append(f'INFOPLIST_FILE = "{info_plist_build_setting_value}"')
 
-if "GENERATE_INFOPLIST_FILE = YES" in project_content:
-    project_content = project_content.replace(
-        "GENERATE_INFOPLIST_FILE = YES",
-        "GENERATE_INFOPLIST_FILE = NO",
-    )
-    build_settings_changed = True
+ios_platforms = "iphoneos iphonesimulator"
+supported_platforms = target_build_settings.get("SUPPORTED_PLATFORMS")
 
-# Check for a standalone INFOPLIST_FILE setting. A negative lookbehind
-# prevents matching against GENERATE_INFOPLIST_FILE, which contains
-# INFOPLIST_FILE as a substring.
-has_standalone_infoplist_file = re.search(
-    r'(?<!GENERATE_)INFOPLIST_FILE\s*=', project_content
-)
+if (
+    supported_platforms is not None
+    and not set(supported_platforms.split()) <= set(ios_platforms.split())
+):
+    target_build_settings["SUPPORTED_PLATFORMS"] = ios_platforms
+    changed_build_settings.append(f'SUPPORTED_PLATFORMS = "{ios_platforms}"')
 
-if has_standalone_infoplist_file:
-    # Replace existing standalone INFOPLIST_FILE values, leaving
-    # GENERATE_INFOPLIST_FILE untouched via the negative lookbehind.
-    project_content = re.sub(
-        r'(?<!GENERATE_)INFOPLIST_FILE = [^;]*;',
-        f'INFOPLIST_FILE = "{info_plist_build_setting_value}";',
-        project_content,
-    )
-    build_settings_changed = True
-elif "GENERATE_INFOPLIST_FILE" in project_content:
-    # No standalone INFOPLIST_FILE exists yet. Inject one immediately
-    # after each GENERATE_INFOPLIST_FILE line.
-    project_content = re.sub(
-        r'(GENERATE_INFOPLIST_FILE = [^;]*;)',
-        rf'\1\n\t\t\t\tINFOPLIST_FILE = "{info_plist_build_setting_value}";',
-        project_content,
-    )
-    build_settings_changed = True
+# Device families 1 and 2 are iPhone and iPad.
+targeted_device_family = target_build_settings.get("TARGETED_DEVICE_FAMILY")
 
-if build_settings_changed:
+if targeted_device_family is not None:
+    ios_device_family = ",".join(
+        family for family in targeted_device_family.split(",")
+        if family.strip() in ("1", "2")
+    ) or "1,2"
+
+    if ios_device_family != targeted_device_family:
+        target_build_settings["TARGETED_DEVICE_FAMILY"] = ios_device_family
+        changed_build_settings.append(f'TARGETED_DEVICE_FAMILY = "{ios_device_family}"')
+
+if changed_build_settings:
     log_updated("Build settings")
-    log_detail(f"ENABLE_USER_SCRIPT_SANDBOXING = NO")
-    log_detail(f"GENERATE_INFOPLIST_FILE = NO")
-    log_detail(f'INFOPLIST_FILE = "{info_plist_build_setting_value}"')
+    for changed_build_setting in changed_build_settings:
+        log_detail(changed_build_setting)
 else:
     log_skipped("Build settings (already configured)")
 
@@ -707,11 +779,14 @@ else:
 
 build_phase_name = "Stamp Build Date"
 
-if build_phase_name in project_content:
-    log_skipped(f"Run Script build phase (already exists)")
-else:
-    build_phase_uuid = generate_uuid()
+has_build_phase = any(
+    isinstance(build_phase, dict) and build_phase.get("name") == build_phase_name
+    for build_phase in build_phases
+)
 
+if has_build_phase:
+    log_skipped("Run Script build phase (already exists)")
+else:
     shell_script_source = (
         "#!/bin/bash\n"
         "\n"
@@ -740,226 +815,68 @@ else:
         "fi\n"
     )
 
-    escaped_shell_script = (
-        shell_script_source
-        .replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("\n", "\\n")
-    )
-
-    build_phase_definition = (
-        f"\t\t{build_phase_uuid} /* {build_phase_name} */ = {{\n"
-        f"\t\t\tisa = PBXShellScriptBuildPhase;\n"
-        f"\t\t\talwaysOutOfDate = 1;\n"
-        f"\t\t\tbuildActionMask = 2147483647;\n"
-        f"\t\t\tfiles = (\n"
-        f"\t\t\t);\n"
-        f"\t\t\tinputFileListPaths = (\n"
-        f"\t\t\t);\n"
-        f"\t\t\tinputPaths = (\n"
-        f"\t\t\t);\n"
-        f'\t\t\tname = "{build_phase_name}";\n'
-        f"\t\t\toutputFileListPaths = (\n"
-        f"\t\t\t);\n"
-        f"\t\t\toutputPaths = (\n"
-        f"\t\t\t);\n"
-        f"\t\t\trunOnlyForDeploymentPostprocessing = 0;\n"
-        f"\t\t\tshellPath = /bin/bash;\n"
-        f'\t\t\tshellScript = "{escaped_shell_script}";\n'
-        f"\t\t\tshowEnvVarsInLog = 0;\n"
-        f"\t\t}};\n"
-    )
-
-    section_end_marker = "/* End PBXShellScriptBuildPhase section */"
-    section_begin_marker = "/* Begin PBXShellScriptBuildPhase section */"
-
-    if section_end_marker in project_content:
-        project_content = project_content.replace(
-            section_end_marker,
-            build_phase_definition + section_end_marker,
-        )
-    else:
-        sources_section_begin = "/* Begin PBXSourcesBuildPhase section */"
-        new_section = (
-            f"{section_begin_marker}\n"
-            f"{build_phase_definition}"
-            f"{section_end_marker}\n\n"
-        )
-        project_content = project_content.replace(
-            sources_section_begin,
-            new_section + sources_section_begin,
-        )
-
-    # Register the build phase UUID in the native target's buildPhases list.
-    native_target_pattern = re.compile(
-        r"(/\* Begin PBXNativeTarget section \*/.*?)"
-        r"(buildPhases\s*=\s*\()(.*?)(\);)",
-        re.DOTALL,
-    )
-    native_target_match = native_target_pattern.search(project_content)
-
-    if native_target_match:
-        existing_phases = native_target_match.group(3).rstrip()
-        new_phase_entry = f"\n\t\t\t\t{build_phase_uuid} /* {build_phase_name} */,"
-        replacement = (
-            native_target_match.group(1)
-            + native_target_match.group(2)
-            + existing_phases
-            + new_phase_entry
-            + "\n\t\t\t"
-            + native_target_match.group(4)
-        )
-        project_content = (
-            project_content[:native_target_match.start()]
-            + replacement
-            + project_content[native_target_match.end():]
-        )
+    # The project file stores a script as an array of its lines.
+    build_phases.append({
+        "kind": "script",
+        "name": build_phase_name,
+        "run-on-every-build": True,
+        "shell": "/bin/bash",
+        "script": shell_script_source.split("\n"),
+    })
 
     log_created(f"Run Script build phase ({build_phase_name})")
 
 
 # ===================================================================
-# 3. Remove Info.plist from Copy Bundle Resources
+# 3. Exclude Info.plist from the Synchronized Folder
 # ===================================================================
 #
-# Two Xcode project formats must be handled:
-#
-#   Legacy format (Xcode 15 and earlier):
-#       Files appear as explicit PBXBuildFile entries with comments
-#       like "/* Info.plist in Resources */". Drop every such line.
-#
-#   Synchronized format (Xcode 16+):
-#       A PBXFileSystemSynchronizedRootGroup auto-discovers files
-#       from disk. There are no PBXBuildFile entries to remove.
-#       Instead, create a PBXFileSystemSynchronizedBuildFileExceptionSet
-#       that tells Xcode to exclude Info.plist from the target's
-#       build phases.
+# The target's source folder is synchronized with the file system, so
+# every file in it joins the target automatically. Info.plist is read
+# by the build system directly and must not be copied into the app
+# bundle as a resource; a membership exception keeps it out of the
+# target's build phases.
 
-# -- Legacy format: remove explicit "Info.plist in ..." lines -------
+def find_folder(file_entries, folder_path):
+    """Return the folder entry at the given path, searching groups."""
+    for file_entry in file_entries:
+        if not isinstance(file_entry, dict):
+            continue
 
-filtered_lines = []
-did_remove_info_plist_build_file = False
+        if file_entry.get("kind") == "folder" and file_entry.get("path") == folder_path:
+            return file_entry
 
-for line in project_content.split('\n'):
-    if re.search(r'/\*\s*Info\.plist\s+in\s+', line):
-        did_remove_info_plist_build_file = True
-        continue
-    filtered_lines.append(line)
+        nested_folder = find_folder(file_entry.get("children", []), folder_path)
+        if nested_folder is not None:
+            return nested_folder
 
-if did_remove_info_plist_build_file:
-    project_content = '\n'.join(filtered_lines)
-    log_updated("Removed Info.plist from Copy Bundle Resources")
+    return None
 
-# -- Synchronized format: add an exception set ----------------------
+source_folder = find_folder(project.get("files", []), target_name)
 
-if 'PBXFileSystemSynchronizedRootGroup' in project_content:
-    already_excluded = re.search(
-        r'membershipExceptions\s*=\s*\([^)]*Info\.plist',
-        project_content,
-        re.DOTALL,
+if source_folder is None:
+    log_skipped(f'Info.plist exclusion (no synchronized "{target_name}" folder)')
+else:
+    membership_exceptions = source_folder.setdefault("membership-exceptions", [])
+    target_exception = next(
+        (
+            exception for exception in membership_exceptions
+            if exception.get("target") == target_name
+        ),
+        None,
     )
 
-    if not already_excluded:
-        # Locate the synchronized root group UUID for the target.
-        synchronized_group_pattern = re.compile(
-            r'([A-Fa-f0-9]{24})\s*/\*\s*'
-            + re.escape(target_name)
-            + r'\s*\*/\s*=\s*\{[^}]*'
-            r'isa\s*=\s*PBXFileSystemSynchronizedRootGroup',
-            re.DOTALL,
-        )
-        synchronized_group_match = synchronized_group_pattern.search(project_content)
+    if target_exception is None:
+        target_exception = {"target": target_name, "exclusions": []}
+        membership_exceptions.append(target_exception)
 
-        # Locate the native target UUID.
-        native_target_uuid_pattern = re.compile(
-            r'([A-Fa-f0-9]{24})\s*/\*\s*'
-            + re.escape(target_name)
-            + r'\s*\*/\s*=\s*\{[^}]*'
-            r'isa\s*=\s*PBXNativeTarget',
-            re.DOTALL,
-        )
-        native_target_uuid_match = native_target_uuid_pattern.search(project_content)
+    exclusions = target_exception.setdefault("exclusions", [])
 
-        if synchronized_group_match and native_target_uuid_match:
-            synchronized_group_uuid = synchronized_group_match.group(1)
-            native_target_uuid = native_target_uuid_match.group(1)
-            exception_set_uuid = generate_uuid()
-
-            exception_set_type = "PBXFileSystemSynchronizedBuildFileExceptionSet"
-            exception_set_entry = (
-                f"\t\t{exception_set_uuid} /* {exception_set_type} */ = {{\n"
-                f"\t\t\tisa = {exception_set_type};\n"
-                f"\t\t\tmembershipExceptions = (\n"
-                f"\t\t\t\tInfo.plist,\n"
-                f"\t\t\t);\n"
-                f"\t\t\ttarget = {native_target_uuid} /* {target_name} */;\n"
-                f"\t\t}};\n"
-            )
-
-            # Insert into an existing section, or create a new one.
-            exception_section_end = f"/* End {exception_set_type} section */"
-            exception_section_begin = f"/* Begin {exception_set_type} section */"
-            synchronized_section_begin = "/* Begin PBXFileSystemSynchronizedRootGroup section */"
-
-            if exception_section_end in project_content:
-                project_content = project_content.replace(
-                    exception_section_end,
-                    exception_set_entry + exception_section_end,
-                )
-            else:
-                new_section = (
-                    f"{exception_section_begin}\n"
-                    f"{exception_set_entry}"
-                    f"{exception_section_end}\n\n"
-                )
-                project_content = project_content.replace(
-                    synchronized_section_begin,
-                    new_section + synchronized_section_begin,
-                )
-
-            # Add the exception reference to the root group's block.
-            exception_reference = f"{exception_set_uuid} /* {exception_set_type} */"
-
-            group_block_pattern = re.compile(
-                r'(\s*' + re.escape(synchronized_group_uuid)
-                + r'\s*/\*.*?\*/\s*=\s*\{)(.*?)(\};)',
-                re.DOTALL,
-            )
-            group_block_match = group_block_pattern.search(project_content)
-
-            if group_block_match:
-                prefix = group_block_match.group(1)
-                body = group_block_match.group(2)
-                suffix = group_block_match.group(3)
-
-                if 'exceptions' in body:
-                    body = re.sub(
-                        r'(exceptions\s*=\s*\()',
-                        rf'\1\n\t\t\t\t{exception_reference},',
-                        body,
-                        count=1,
-                    )
-                else:
-                    body = (
-                        f"\n\t\t\texceptions = (\n"
-                        f"\t\t\t\t{exception_reference},\n"
-                        f"\t\t\t);"
-                        + body
-                    )
-
-                project_content = (
-                    project_content[:group_block_match.start()]
-                    + prefix + body + suffix
-                    + project_content[group_block_match.end():]
-                )
-
-            log_updated("Excluded Info.plist via synchronized group exception")
-
-if (
-    not did_remove_info_plist_build_file
-    and 'PBXFileSystemSynchronizedRootGroup' not in project_content
-):
-    log_skipped("Info.plist not found in Copy Bundle Resources")
+    if "Info.plist" in exclusions:
+        log_skipped("Info.plist exclusion (already excluded)")
+    else:
+        exclusions.append("Info.plist")
+        log_updated("Excluded Info.plist via synchronized folder exception")
 
 
 # ===================================================================
@@ -967,205 +884,47 @@ if (
 # ===================================================================
 
 repository_url = "https://github.com/grantbrooksgoodman/app-subsystem"
+package_identity = "app-subsystem"
 product_name = "AppSubsystem"
 package_branch = "main"
+frameworks_build_phase = "frameworks"
 
-if repository_url in project_content:
+def normalized_repository_url(url):
+    return url.lower().rstrip("/").removesuffix(".git")
+
+packages = project.get("packages", [])
+package_product_members = target.get("package-product-members", [])
+
+has_package = any(
+    normalized_repository_url(package.get("repository", "")) == repository_url
+    for package in packages
+)
+has_package_product = any(
+    member.get("product-name") == product_name
+    for member in package_product_members
+)
+
+if has_package and has_package_product:
     log_skipped("AppSubsystem package dependency (already added)")
 else:
-    package_reference_uuid = generate_uuid()
-    product_dependency_uuid = generate_uuid()
+    if not has_package:
+        packages.append({
+            "kind": "remote",
+            "repository": repository_url,
+            "version": {"branch": package_branch},
+        })
+        project["packages"] = packages
 
-    # -- XCRemoteSwiftPackageReference entry -------------------------
+    if not has_package_product:
+        if frameworks_build_phase not in build_phases:
+            build_phases.append(frameworks_build_phase)
 
-    package_reference_entry = (
-        f'\t\t{package_reference_uuid} /* XCRemoteSwiftPackageReference "app-subsystem" */ = {{\n'
-        f"\t\t\tisa = XCRemoteSwiftPackageReference;\n"
-        f'\t\t\trepositoryURL = "{repository_url}";\n'
-        f"\t\t\trequirement = {{\n"
-        f"\t\t\t\tkind = branch;\n"
-        f'\t\t\t\tbranch = {package_branch};\n'
-        f"\t\t\t}};\n"
-        f"\t\t}};\n"
-    )
-
-    package_reference_section_end = "/* End XCRemoteSwiftPackageReference section */"
-    package_reference_section_begin = "/* Begin XCRemoteSwiftPackageReference section */"
-
-    if package_reference_section_end in project_content:
-        project_content = project_content.replace(
-            package_reference_section_end,
-            package_reference_entry + package_reference_section_end,
-        )
-    else:
-        configuration_list_begin = "/* Begin XCConfigurationList section */"
-        new_section = (
-            f"{package_reference_section_begin}\n"
-            f"{package_reference_entry}"
-            f"{package_reference_section_end}\n\n"
-        )
-        project_content = project_content.replace(
-            configuration_list_begin,
-            new_section + configuration_list_begin,
-        )
-
-    # -- XCSwiftPackageProductDependency entry -----------------------
-
-    product_dependency_entry = (
-        f"\t\t{product_dependency_uuid} /* {product_name} */ = {{\n"
-        f"\t\t\tisa = XCSwiftPackageProductDependency;\n"
-        f'\t\t\tpackage = {package_reference_uuid}'
-        f' /* XCRemoteSwiftPackageReference "app-subsystem" */;\n'
-        f"\t\t\tproductName = {product_name};\n"
-        f"\t\t}};\n"
-    )
-
-    product_dependency_section_end = "/* End XCSwiftPackageProductDependency section */"
-    product_dependency_section_begin = "/* Begin XCSwiftPackageProductDependency section */"
-
-    if product_dependency_section_end in project_content:
-        project_content = project_content.replace(
-            product_dependency_section_end,
-            product_dependency_entry + product_dependency_section_end,
-        )
-    else:
-        new_section = (
-            f"{product_dependency_section_begin}\n"
-            f"{product_dependency_entry}"
-            f"{product_dependency_section_end}\n\n"
-        )
-        if package_reference_section_begin in project_content:
-            project_content = project_content.replace(
-                package_reference_section_begin,
-                new_section + package_reference_section_begin,
-            )
-        else:
-            configuration_list_begin = "/* Begin XCConfigurationList section */"
-            project_content = project_content.replace(
-                configuration_list_begin,
-                new_section + configuration_list_begin,
-            )
-
-    # -- Register packageReferences on the PBXProject ---------------
-
-    package_reference_comment = (
-        f'{package_reference_uuid}'
-        f' /* XCRemoteSwiftPackageReference "app-subsystem" */'
-    )
-
-    project_section_pattern = re.compile(
-        r'(/\* Begin PBXProject section \*/.*?'
-        r'isa\s*=\s*PBXProject;)(.*?)(/\* End PBXProject section \*/)',
-        re.DOTALL,
-    )
-    project_section_match = project_section_pattern.search(project_content)
-
-    if project_section_match:
-        project_body = project_section_match.group(2)
-
-        if 'packageReferences' in project_body:
-            project_body = re.sub(
-                r'(packageReferences\s*=\s*\()',
-                rf'\1\n\t\t\t\t{package_reference_comment},',
-                project_body,
-                count=1,
-            )
-        else:
-            project_body = re.sub(
-                r'(targets\s*=\s*\()',
-                (
-                    f'packageReferences = (\n'
-                    f'\t\t\t\t{package_reference_comment},\n'
-                    f'\t\t\t);\n'
-                    f'\t\t\t\\1'
-                ),
-                project_body,
-                count=1,
-            )
-
-        project_content = (
-            project_content[:project_section_match.start()]
-            + project_section_match.group(1)
-            + project_body
-            + project_section_match.group(3)
-            + project_content[project_section_match.end():]
-        )
-
-    # -- Register packageProductDependencies on PBXNativeTarget -----
-
-    product_dependency_comment = f'{product_dependency_uuid} /* {product_name} */'
-
-    target_block_pattern = re.compile(
-        r'(/\* Begin PBXNativeTarget section \*/.*?'
-        + re.escape(target_name)
-        + r'.*?isa\s*=\s*PBXNativeTarget;)(.*?)(\};)',
-        re.DOTALL,
-    )
-    target_block_match = target_block_pattern.search(project_content)
-
-    if target_block_match:
-        target_body = target_block_match.group(2)
-
-        if 'packageProductDependencies' in target_body:
-            target_body = re.sub(
-                r'(packageProductDependencies\s*=\s*\()',
-                rf'\1\n\t\t\t\t{product_dependency_comment},',
-                target_body,
-                count=1,
-            )
-        else:
-            target_body = re.sub(
-                r'(productType\s*=\s*[^;]*;)',
-                (
-                    f'\\1\n\t\t\tpackageProductDependencies = (\n'
-                    f'\t\t\t\t{product_dependency_comment},\n'
-                    f'\t\t\t);'
-                ),
-                target_body,
-                count=1,
-            )
-
-        project_content = (
-            project_content[:target_block_match.start()]
-            + target_block_match.group(1)
-            + target_body
-            + target_block_match.group(3)
-            + project_content[target_block_match.end():]
-        )
-
-    # -- Add PBXBuildFile entry for the Frameworks link -------------
-
-    framework_build_file_uuid = generate_uuid()
-    framework_build_file_entry = (
-        f"\t\t{framework_build_file_uuid} /* {product_name} in Frameworks */"
-        f" = {{isa = PBXBuildFile; "
-        f"productRef = {product_dependency_uuid} /* {product_name} */; }};\n"
-    )
-
-    build_file_section_end = "/* End PBXBuildFile section */"
-    project_content = project_content.replace(
-        build_file_section_end,
-        framework_build_file_entry + build_file_section_end,
-    )
-
-    # Register the build file in the Frameworks build phase.
-    frameworks_phase_pattern = re.compile(
-        r'(isa\s*=\s*PBXFrameworksBuildPhase;.*?files\s*=\s*\()',
-        re.DOTALL,
-    )
-    frameworks_phase_match = frameworks_phase_pattern.search(project_content)
-
-    if frameworks_phase_match:
-        insertion_point = frameworks_phase_match.end()
-        framework_file_reference = (
-            f"\n\t\t\t\t{framework_build_file_uuid}"
-            f" /* {product_name} in Frameworks */,"
-        )
-        project_content = (
-            project_content[:insertion_point]
-            + framework_file_reference
-            + project_content[insertion_point:]
-        )
+        package_product_members.append({
+            "package": package_identity,
+            "product-name": product_name,
+            "build-phase": {"build-phase": frameworks_build_phase},
+        })
+        target["package-product-members"] = package_product_members
 
     log_created(f"AppSubsystem package dependency (branch: {package_branch})")
 
@@ -1173,18 +932,50 @@ else:
 # ===================================================================
 # Write project file
 # ===================================================================
+#
+# The file is written as plain JSON, which Xcode reads, and xcodebuild
+# then converts the project to its own format in place. That rewrites
+# the file in Xcode's canonical layout and confirms that Xcode accepts
+# the result. If Xcode rejects it, the original file is restored.
 
-if project_content != original_content:
+def is_xcodebuild_available():
+    try:
+        return subprocess.run(
+            ["xcodebuild", "-version"],
+            capture_output=True,
+        ).returncode == 0
+    except OSError:
+        return False
+
+if project != original_project:
     with open(project_file_path, "w") as file_handle:
-        file_handle.write(project_content)
+        file_handle.write(json.dumps(project, indent=2) + "\n")
 
-for message in status_messages:
-    print(message)
+    if is_xcodebuild_available():
+        did_normalize = subprocess.run(
+            [
+                "xcodebuild",
+                "-project", xcode_project_bundle,
+                "-convert-project", "Xcode Project",
+            ],
+            capture_output=True,
+        ).returncode == 0
+
+        if not did_normalize:
+            with open(project_file_path, "w") as file_handle:
+                file_handle.write(original_content)
+
+            status_messages.clear()
+            log_warning("Xcode could not read the updated project file; it was left unchanged.")
+            log_detail("Configure project settings manually (see README).")
+
+print_status_messages()
 
 PYTHON_SCRIPT
     else
         echo ""
         log_warning "Could not find $project_file_path – configure project settings manually."
+        log_detail "This script requires a project in the Xcode 27 format."
     fi
 fi
 
@@ -1253,33 +1044,34 @@ if os.path.isfile(scheme_file_path):
     root = tree.getroot()
     did_create_scheme = False
 else:
-    # Resolve the native target UUID from the project file. This is
-    # required to build a valid BuildableReference element.
-    target_uuid = None
+    # Resolve the target's identifier from the project file. This is
+    # required to build a valid BuildableReference element. Xcode
+    # writes a target's "id" directly after its "name".
+    target_identifier = None
 
     if os.path.isfile(project_file_path):
         with open(project_file_path) as file_handle:
             project_content = file_handle.read()
 
-        native_target_match = re.search(
-            r'([A-Fa-f0-9]{24})\s*/\*\s*'
+        targets_content = project_content.partition('"targets"')[2]
+        target_identifier_match = re.search(
+            r'"name"\s*:\s*"'
             + re.escape(target_name)
-            + r'\s*\*/\s*=\s*\{[^}]*isa\s*=\s*PBXNativeTarget',
-            project_content,
-            re.DOTALL,
+            + r'"\s*,\s*"id"\s*:\s*"([^"]+)"',
+            targets_content,
         )
 
-        if native_target_match:
-            target_uuid = native_target_match.group(1)
+        if target_identifier_match:
+            target_identifier = target_identifier_match.group(1)
 
-    if not target_uuid:
-        print(f"  {YELLOW}!{RESET}  Warning   Could not resolve target UUID for scheme creation.")
+    if not target_identifier:
+        print(f"  {YELLOW}!{RESET}  Warning   Could not resolve target identifier for scheme creation.")
         print(f"              Set OS_ACTIVITY_MODE manually in Edit Scheme > Run > Environment Variables.")
         sys.exit(0)
 
     # Construct a minimal shared scheme document.
     root = ET.Element("Scheme", attrib={
-        "LastUpgradeVersion": "1600",
+        "LastUpgradeVersion": "2700",
         "version": "1.7",
     })
 
@@ -1287,7 +1079,7 @@ else:
         """Append a BuildableReference element to the given parent."""
         reference = ET.SubElement(parent_element, "BuildableReference")
         reference.set("BuildableIdentifier", "primary")
-        reference.set("BlueprintIdentifier", target_uuid)
+        reference.set("BlueprintIdentifier", target_identifier)
         reference.set("BuildableName", f"{target_name}.app")
         reference.set("BlueprintName", target_name)
         reference.set("ReferencedContainer", f"container:{xcode_project_basename}")

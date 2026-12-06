@@ -32,10 +32,10 @@ import Foundation
 /// ``AppSubsystem/Delegates/CacheDomainListDelegate`` so they appear
 /// in ``allCases``.
 ///
-/// Two cache domains are considered equal when their ``rawValue``
-/// strings match; the ``clear`` closure is not compared.
+/// Two cache domains are considered equal when their `rawValue`
+/// strings match; the `clear` closure is not compared.
 ///
-/// - SeeAlso: ``Cached``, ``Cacheable``,
+/// - SeeAlso: ``Cached``,
 ///   ``AppSubsystem/Delegates/CacheDomainListDelegate``
 public struct CacheDomain: CaseIterable, Hashable, Sendable {
     // MARK: - Properties
@@ -70,7 +70,10 @@ public struct CacheDomain: CaseIterable, Hashable, Sendable {
 
     // MARK: - Equatable Conformance
 
-    public static func == (left: CacheDomain, right: CacheDomain) -> Bool {
+    public static func == (
+        left: CacheDomain,
+        right: CacheDomain
+    ) -> Bool {
         left.rawValue == right.rawValue
     }
 

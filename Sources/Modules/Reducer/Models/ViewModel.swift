@@ -116,7 +116,8 @@ public final class ViewModelOf<State: Equatable, Action>: ObservableObject {
     /// model thanks to `@dynamicMemberLookup`:
     ///
     ///     viewModel.count  // equivalent to viewModel.state.count
-    @Published public private(set) var state: State
+    @Published
+    public private(set) var state: State
 
     private let reducer: any Reducer<State, Action>
 
@@ -207,23 +208,6 @@ public final class ViewModelOf<State: Equatable, Action>: ObservableObject {
     ) -> Task<Void, Never> {
         withTransaction(transaction) {
             self._send(action)
-        }
-    }
-
-    @discardableResult
-    private func _send(_ action: Action) -> Task<Void, Never> {
-        checkThreadPreconditions()
-        let effect = updateState(for: action)
-        guard !effect.isNone else {
-            return completedTask
-        }
-
-        return Task(priority: effect.priority) { [weak self] in
-            await effect.operation(
-                Send { [weak self] action in
-                    self?.send(action)
-                }
-            )
         }
     }
 
@@ -368,7 +352,10 @@ public final class ViewModelOf<State: Equatable, Action>: ObservableObject {
         for keyPath: KeyPath<State, Value>,
         sendAction action: Action
     ) -> Binding<Value> {
-        binding(for: keyPath, sendAction: { _ in action })
+        binding(
+            for: keyPath,
+            sendAction: { _ in action }
+        )
     }
 
     // MARK: - Auxiliary
@@ -380,9 +367,30 @@ public final class ViewModelOf<State: Equatable, Action>: ObservableObject {
         )
     }
 
+    @discardableResult
+    private func _send(_ action: Action) -> Task<Void, Never> {
+        checkThreadPreconditions()
+        let effect = updateState(for: action)
+        guard !effect.isNone else {
+            return completedTask
+        }
+
+        return Task(priority: effect.priority) { [weak self] in
+            await effect.operation(
+                Send { [weak self] action in
+                    self?.send(action)
+                }
+            )
+        }
+    }
+
     private func updateState(for action: Action) -> Effect<Action> {
         let oldState = internalState
-        let effect = reducer.reduce(into: &internalState, action: action)
+        let effect = reducer.reduce(
+            into: &internalState,
+            action: action
+        )
+
         if internalState != oldState { state = internalState }
         return effect
     }
@@ -529,7 +537,9 @@ public extension ViewModelOf {
     /// the ``state`` property explicitly:
     ///
     ///     viewModel.count  // equivalent to viewModel.state.count
-    subscript<InnerValue>(dynamicMember keyPath: KeyPath<State, InnerValue>) -> InnerValue {
+    subscript<InnerValue>(
+        dynamicMember keyPath: KeyPath<State, InnerValue>
+    ) -> InnerValue {
         state[keyPath: keyPath]
     }
 }

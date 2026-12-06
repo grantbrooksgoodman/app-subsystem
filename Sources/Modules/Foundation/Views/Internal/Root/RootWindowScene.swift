@@ -117,6 +117,7 @@ private final class _RootWindowScene: NSObject, UIGestureRecognizerDelegate {
             rootView: RootWindow(rootView)
                 .environment(\.layoutDirection, .leftToRight)
         )
+
         rootWindow.semanticContentAttribute = .forceLeftToRight
         rootWindow.makeKeyAndVisible()
         rootWindow.tag = coreUI.semTag(for: "ROOT_WINDOW")
@@ -137,6 +138,7 @@ private final class _RootWindowScene: NSObject, UIGestureRecognizerDelegate {
             )
             .environment(\.layoutDirection, .leftToRight)
         )
+
         rootOverlayWindow.semanticContentAttribute = .forceLeftToRight
         rootOverlayWindow.tag = coreUI.semTag(for: "ROOT_OVERLAY_WINDOW")
 
@@ -170,9 +172,15 @@ private final class _RootWindowScene: NSObject, UIGestureRecognizerDelegate {
 
         // Tap gesture recognizer
 
-        guard buildMilestone != .generalRelease else { return rootWindow }
+        guard buildMilestone != .generalRelease else {
+            return rootWindow
+        }
 
-        let tapGesture = UITapGestureRecognizer(target: self, action: nil)
+        let tapGesture = UITapGestureRecognizer(
+            target: self,
+            action: nil
+        )
+
         tapGesture.delegate = self
         rootWindow.addGestureRecognizer(tapGesture)
 

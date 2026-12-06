@@ -29,7 +29,7 @@ import Foundation
 /// @SharedState(\.isLoggedIn) private var isLoggedIn
 /// ```
 ///
-/// Each dependency scope resolves its own container, so tests can call
+/// The container is a scoped dependency, so tests can call
 /// ``DependencyValues/resetSharedValues()`` to isolate shared state:
 ///
 /// ```swift

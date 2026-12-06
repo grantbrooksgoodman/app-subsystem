@@ -21,7 +21,8 @@ struct BuildInfoOverlayView: View {
 
     // MARK: - Properties
 
-    @StateObject private var viewModel: ViewModel<BuildInfoOverlayReducer>
+    @StateObject
+    private var viewModel: ViewModel<BuildInfoOverlayReducer>
 
     // MARK: - Init
 
@@ -46,10 +47,13 @@ struct BuildInfoOverlayView: View {
         )
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
+        VStack(
+            alignment: .trailing,
+            spacing: 0
+        ) {
             sendFeedbackButton
             statsView
             buildInfoButton
@@ -81,7 +85,10 @@ struct BuildInfoOverlayView: View {
                         height: Floats.developerModeIndicatorFrameHeight,
                         alignment: .trailing
                     )
-                    .padding(.trailing, Floats.developerModeIndicatorTrailingPadding)
+                    .padding(
+                        .trailing,
+                        Floats.developerModeIndicatorTrailingPadding
+                    )
             }
 
             Components.text(

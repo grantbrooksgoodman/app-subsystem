@@ -68,16 +68,25 @@ public extension EncodedHashable {
         // ["ab", "c"] vs ["a", "bc"] produce distinct keys.
         let compiledString = hashFactors.joined(separator: "\u{1F}")
 
-        if let storedValue = EncodedHashStore.storedEncodedHashesForCompiledHashFactorStrings.projectedValue[compiledString] {
+        if let storedValue = EncodedHashStore
+            .storedEncodedHashesForCompiledHashFactorStrings
+            .projectedValue[compiledString] {
             return storedValue
         }
 
         do {
             let encodedHash = try jsonEncoder.encode(hashFactors).encodedHash
-            EncodedHashStore.storedEncodedHashesForCompiledHashFactorStrings.projectedValue[compiledString] = encodedHash
+            EncodedHashStore
+                .storedEncodedHashesForCompiledHashFactorStrings
+                .projectedValue[compiledString] = encodedHash
+
             return encodedHash
         } catch {
-            Logger.log(.init(error, metadata: .init(sender: self)))
+            Logger.log(.init(
+                error,
+                metadata: .init(sender: self)
+            ))
+
             return Data().encodedHash
         }
     }
@@ -97,7 +106,15 @@ enum EncodedHashStore {
 
 private extension Data {
     var encodedHash: String {
-        SHA256.hash(data: self).compactMap { String(format: "%02x", $0) }.joined()
+        SHA256
+            .hash(data: self)
+            .compactMap {
+                String(
+                    format: "%02x",
+                    $0
+                )
+            }
+            .joined()
     }
 }
 

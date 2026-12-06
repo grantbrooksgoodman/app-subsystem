@@ -14,6 +14,9 @@ import Translator
 public extension LanguagePair {
     /// A language pair from English to the active language code.
     static var system: LanguagePair {
-        .init(from: "en", to: RuntimeStorage.languageCode)
+        .init(
+            from: "en",
+            to: RuntimeStorage.languageCode
+        )
     }
 }

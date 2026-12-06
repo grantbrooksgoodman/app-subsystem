@@ -13,8 +13,6 @@ import SwiftUI
 
 extension FoundationConstants.CGFloats {
     enum ListRowView {
-        /* MARK: Properties */
-
         static let chevronImageFrameMaxHeight: CGFloat = 14
         static let chevronImageFrameMaxWidth: CGFloat = 14
 

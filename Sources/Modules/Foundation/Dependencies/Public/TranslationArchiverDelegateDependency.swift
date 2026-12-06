@@ -14,7 +14,9 @@ import Translator
 /// The dependency key that provides a ``TranslationArchiverDelegate``
 /// instance.
 public enum TranslationArchiverDelegateDependency: DependencyKey {
-    public static func resolve(_ dependencies: DependencyValues) -> TranslationArchiverDelegate {
+    public static func resolve(
+        _ dependencies: DependencyValues
+    ) -> TranslationArchiverDelegate {
         dependencies.translatorConfig.archiverDelegate ?? LocalTranslationArchiverDelegate()
     }
 }

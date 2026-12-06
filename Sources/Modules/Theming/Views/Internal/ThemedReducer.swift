@@ -15,6 +15,7 @@ struct ThemedReducer: Reducer {
     enum Action {
         case viewAppeared
         case viewDisappeared
+
         case appearanceChanged
     }
 
@@ -45,7 +46,10 @@ struct ThemedReducer: Reducer {
 
         /* MARK: Equatable Conformance */
 
-        static func == (left: ThemedReducer.State, right: ThemedReducer.State) -> Bool {
+        static func == (
+            left: ThemedReducer.State,
+            right: ThemedReducer.State
+        ) -> Bool {
             let sameNavigationBarAppearance = left.navigationBarAppearance == right.navigationBarAppearance
             let samePreviousNavigationBarAppearance = left.previousNavigationBarAppearance == right.previousNavigationBarAppearance
             let sameObjectID = left.objectID == right.objectID
@@ -67,11 +71,17 @@ struct ThemedReducer: Reducer {
 
     // MARK: - Reduce
 
-    func reduce(into state: inout State, action: Action) -> Effect<Action> {
+    func reduce(
+        into state: inout State,
+        action: Action
+    ) -> Effect<Action> {
         switch action {
         case .viewAppeared:
             state.previousNavigationBarAppearance = NavigationBar.currentAppearance
-            guard let navigationBarAppearance = state.navigationBarAppearance else { return .none }
+            guard let navigationBarAppearance = state.navigationBarAppearance else {
+                return .none
+            }
+
             return .fireAndForget { @MainActor in
                 NavigationBar.setAppearance(navigationBarAppearance)
             }
@@ -79,7 +89,10 @@ struct ThemedReducer: Reducer {
         case .viewDisappeared:
             guard state.restoresNavigationBarAppearanceOnDisappear,
                   state.navigationBarAppearance != nil,
-                  let previousNavigationBarAppearance = state.previousNavigationBarAppearance else { return .none }
+                  let previousNavigationBarAppearance = state.previousNavigationBarAppearance else {
+                return .none
+            }
+
             return .fireAndForget { @MainActor in
                 NavigationBar.setAppearance(previousNavigationBarAppearance)
             }
@@ -90,7 +103,10 @@ struct ThemedReducer: Reducer {
             }
 
             state.objectID = UUID()
-            guard state.redrawsOnAppearanceChange else { return .none }
+            guard state.redrawsOnAppearanceChange else {
+                return .none
+            }
+
             state.viewID = UUID()
         }
 

@@ -24,7 +24,12 @@ public extension Date {
     /// comparisons.
     var comparator: Date {
         @Dependency(\.currentCalendar) var calendar: Calendar
-        return calendar.date(bySettingHour: 12, minute: 00, second: 00, of: calendar.startOfDay(for: self))!
+        return calendar.date(
+            bySettingHour: 12,
+            minute: 00,
+            second: 00,
+            of: calendar.startOfDay(for: self)
+        )!
     }
 
     /// A short display string: a time for today, "Yesterday",
@@ -37,7 +42,11 @@ public extension Date {
         let distance = currentDate.distance(to: self)
 
         if calendar.isDateInToday(self) {
-            return DateFormatter.localizedString(from: self, dateStyle: .none, timeStyle: .short)
+            return DateFormatter.localizedString(
+                from: self,
+                dateStyle: .none,
+                timeStyle: .short
+            )
         } else if calendar.isDateInYesterday(self) {
             return Localized(SubsystemStringKey.yesterday).wrappedValue
         } else if calendar.isDate(
@@ -65,17 +74,30 @@ public extension Date {
         guard currentDate > self else { return nil }
 
         let components = granularity.map(\.asComponent)
-        let dateComponents = calendar.dateComponents(Set(components), from: self, to: currentDate)
+        let dateComponents = calendar.dateComponents(
+            Set(components),
+            from: self,
+            to: currentDate
+        )
 
         var elapsedMap = DateComponents()
         for component in components {
             guard let value = dateComponents.value(for: component),
                   value > 0 else { continue }
-            elapsedMap.setValue(value, for: component)
+            elapsedMap.setValue(
+                value,
+                for: component
+            )
         }
 
-        func string(_ component: Calendar.LocalizableComponent) -> String? {
-            calendar.localizedString(for: component, plural: true, style: style)
+        func string(
+            _ component: Calendar.LocalizableComponent
+        ) -> String? {
+            calendar.localizedString(
+                for: component,
+                plural: true,
+                style: style
+            )
         }
 
         if let years = elapsedMap.year,
@@ -136,12 +158,14 @@ public extension Date {
             standalone ? calendar.veryShortStandaloneWeekdaySymbols : calendar.veryShortWeekdaySymbols
         }
 
-        let dayPosition = calendar.component(.weekday, from: self) - 1
+        let dayPosition = calendar.component(
+            .weekday,
+            from: self
+        ) - 1
+
         return symbols.itemAt(dayPosition) ?? .init()
     }
 }
-
-/* MARK: DateFormatter Dependency */
 
 // swiftlint:disable:next type_name
 private enum FormattedShortStringDateFormatterDependency: DependencyKey {

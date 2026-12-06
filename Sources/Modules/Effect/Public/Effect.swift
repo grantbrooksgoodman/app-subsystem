@@ -86,13 +86,13 @@ public struct Effect<Action>: Sendable {
 
     // MARK: - Properties
 
-    let isNone: Bool
-
     /// The asynchronous closure that performs this effect's work.
     public let operation: Operation
 
     /// The task priority to use when scheduling this effect.
     public let priority: TaskPriority?
+
+    let isNone: Bool
 
     // MARK: - Init
 

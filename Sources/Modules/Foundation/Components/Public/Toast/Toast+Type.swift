@@ -68,19 +68,6 @@ public extension Toast {
             }
         }
 
-        var showsDismissButton: Bool? {
-            switch self {
-            case let .banner(
-                style: _,
-                appearanceEdge: _,
-                colorPalette: _,
-                showsDismissButton: showsDismissButton
-            ): showsDismissButton
-
-            default: nil
-            }
-        }
-
         var style: Toast.Style {
             switch self {
             case let .banner(

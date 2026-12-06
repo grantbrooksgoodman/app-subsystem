@@ -63,9 +63,7 @@ public struct CapturedDependencies: Sendable {
     ///   dependencies.
     ///
     /// - Returns: The value returned by `operation`.
-    public func withValue<T>(
-        _ operation: () throws -> T
-    ) rethrows -> T {
+    public func withValue<T>(_ operation: () throws -> T) rethrows -> T {
         try DependencyScopes.withDependencies { dependencyValues in
             dependencyValues = dependencies
         } operation: {

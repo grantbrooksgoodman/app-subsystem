@@ -15,13 +15,14 @@ import ComponentKit
 struct FailurePageView: View {
     // MARK: - Constants Accessors
 
-    private typealias Colors = FoundationConstants.Colors.FailureView
-    private typealias Floats = FoundationConstants.CGFloats.FailureView
-    private typealias Strings = FoundationConstants.Strings.FailureView
+    private typealias Colors = FoundationConstants.Colors.FailurePageView
+    private typealias Floats = FoundationConstants.CGFloats.FailurePageView
+    private typealias Strings = FoundationConstants.Strings.FailurePageView
 
     // MARK: - Properties
 
-    @StateObject private var viewModel: ViewModel<FailurePageReducer>
+    @StateObject
+    private var viewModel: ViewModel<FailurePageReducer>
 
     // MARK: - Init
 
@@ -29,7 +30,7 @@ struct FailurePageView: View {
         _viewModel = .init(wrappedValue: viewModel)
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
         ThemedView {
@@ -51,7 +52,10 @@ struct FailurePageView: View {
                 )
                 .multilineTextAlignment(.center)
                 .padding(.bottom, Floats.exceptionLabelBottomPadding)
-                .padding(.horizontal, Floats.exceptionLabelHorizontalPadding)
+                .padding(
+                    .horizontal,
+                    Floats.exceptionLabelHorizontalPadding
+                )
 
                 if viewModel.retryHandler != nil {
                     retryButton

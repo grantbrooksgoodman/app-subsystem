@@ -46,7 +46,10 @@ struct FailurePageReducer: Reducer {
 
         /* MARK: Equatable Conformance */
 
-        static func == (left: State, right: State) -> Bool {
+        static func == (
+            left: State,
+            right: State
+        ) -> Bool {
             let bothNilRetryHandlers = left.retryHandler == nil && right.retryHandler == nil
             let sameDidReportBug = left.didReportBug == right.didReportBug
             let sameException = left.exception == right.exception
@@ -69,10 +72,16 @@ struct FailurePageReducer: Reducer {
 
     // MARK: - Reduce
 
-    func reduce(into state: inout State, action: Action) -> Effect<Action> {
+    func reduce(
+        into state: inout State,
+        action: Action
+    ) -> Effect<Action> {
         switch action {
         case .executeRetryHandler:
-            guard let effect = state.retryHandler else { return .none }
+            guard let effect = state.retryHandler else {
+                return .none
+            }
+
             effect()
 
         case .reportBugButtonTapped:

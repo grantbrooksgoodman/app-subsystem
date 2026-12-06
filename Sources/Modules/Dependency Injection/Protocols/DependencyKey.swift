@@ -50,8 +50,10 @@ public protocol DependencyKey {
     /// Returns the default value for this dependency.
     ///
     /// The system calls this method the first time the dependency is
-    /// accessed and caches the result for subsequent lookups within the
-    /// same scope.
+    /// accessed and caches the result for subsequent lookups. Scopes
+    /// created by
+    /// ``DependencyScopes/withDependencies(_:operation:)`` share
+    /// this cache.
     ///
     /// - Parameter dependencies: The current dependency container,
     ///   available for composing other dependencies during resolution.

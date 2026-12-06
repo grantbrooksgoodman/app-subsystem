@@ -47,7 +47,10 @@ public extension UIView {
     /// attached.
     func addOrEnable(_ gestureRecognizer: UIGestureRecognizer) {
         guard let existingGestureRecognizer = gestureRecognizers?
-            .first(where: { $0 == gestureRecognizer }) else { return addGestureRecognizer(gestureRecognizer) }
+            .first(where: { $0 == gestureRecognizer }) else {
+            return addGestureRecognizer(gestureRecognizer)
+        }
+
         existingGestureRecognizer.isEnabled = true
     }
 

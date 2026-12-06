@@ -88,6 +88,20 @@ final class BuildExpiryAlert {
 
     // MARK: - Present / Dismiss
 
+    func dismiss(
+        triggerBuildExpiryOverride: Bool = true
+    ) {
+        countdownTask?.cancel()
+        countdownTask = nil
+        presentationTask?.cancel()
+        presentationTask = nil
+        sessionStrings = nil
+
+        alertKitConfig.overrideTranslationTimeoutConfig(oldTranslationTimeoutConfig)
+        guard triggerBuildExpiryOverride else { return }
+        RootWindowStatus.shared.buildExpiryOverrideTriggered = true
+    }
+
     func present() async {
         guard RootWindowStatus.shared.rootView != .forcedUpdateModalPage else { return }
         alertKitConfig.overrideTranslationTimeoutConfig(
@@ -108,22 +122,17 @@ final class BuildExpiryAlert {
 
         await presentAlert(with: strings)
     }
-
-    func dismiss(triggerBuildExpiryOverride: Bool = true) {
-        countdownTask?.cancel()
-        countdownTask = nil
-        presentationTask?.cancel()
-        presentationTask = nil
-        sessionStrings = nil
-
-        alertKitConfig.overrideTranslationTimeoutConfig(oldTranslationTimeoutConfig)
-        guard triggerBuildExpiryOverride else { return }
-        RootWindowStatus.shared.buildExpiryOverrideTriggered = true
-    }
 }
 
 private extension BuildExpiryAlert {
     // MARK: - Alert Presentation
+
+    func awaitAlertPresentation() async {
+        while !uiApplication.isPresentingAlertController,
+              !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(Int(Floats.presentationPollMilliseconds)))
+        }
+    }
 
     func presentAlert(with strings: SessionStrings) async {
         let overrideCode = build.expirationOverrideCode
@@ -168,9 +177,16 @@ private extension BuildExpiryAlert {
         presentationTask?.cancel()
         presentationTask = nil
 
-        guard let input else { exit(0) }
+        guard let input else {
+            exit(0)
+        }
+
         guard input.lowercasedTrimmingWhitespaceAndNewlines == overrideCode else {
-            core.hud.flash(strings.incorrectOverrideCodeHUDText, image: .exclamation)
+            core.hud.flash(
+                strings.incorrectOverrideCodeHUDText,
+                image: .exclamation
+            )
+
             Task.delayed(
                 by: .seconds(Int(Floats.wrongCodeRetrySeconds))
             ) { await self.present() }
@@ -181,14 +197,22 @@ private extension BuildExpiryAlert {
         dismiss()
     }
 
-    func awaitAlertPresentation() async {
-        while !uiApplication.isPresentingAlertController,
-              !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(Int(Floats.presentationPollMilliseconds)))
-        }
-    }
-
     // MARK: - Countdown
+
+    func handleTimeExpiry(with strings: SessionStrings) {
+        countdownTask?.cancel()
+        countdownTask = nil
+
+        let alertController = UIAlertController(
+            title: strings.timeExpiredAlertTitle,
+            message: strings.timeExpiredAlertMessage,
+            preferredStyle: .alert
+        )
+
+        uiApplication.dismissAlertControllers()
+        core.ui.present(alertController)
+        Task.delayed(by: .seconds(Int(Floats.exitDelaySeconds))) { exit(0) }
+    }
 
     func startCountdown(with strings: SessionStrings) {
         guard countdownTask == nil else { return }
@@ -205,21 +229,6 @@ private extension BuildExpiryAlert {
                 updatePresentedMessage(for: strings)
             }
         }
-    }
-
-    func handleTimeExpiry(with strings: SessionStrings) {
-        countdownTask?.cancel()
-        countdownTask = nil
-
-        let alertController = UIAlertController(
-            title: strings.timeExpiredAlertTitle,
-            message: strings.timeExpiredAlertMessage,
-            preferredStyle: .alert
-        )
-
-        uiApplication.dismissAlertControllers()
-        core.ui.present(alertController)
-        Task.delayed(by: .seconds(Int(Floats.exitDelaySeconds))) { exit(0) }
     }
 
     // MARK: - Message Composition
@@ -277,7 +286,9 @@ private extension BuildExpiryAlert {
             )
 
             func output(for input: String) -> String {
-                translations.first(where: { $0.input.value == input })?.output ?? input
+                translations
+                    .first(where: { $0.input.value == input })?
+                    .output ?? input
             }
 
             return .init(
@@ -288,7 +299,10 @@ private extension BuildExpiryAlert {
             )
         } catch {
             Logger.log(
-                .init(error, metadata: .init(sender: self)),
+                .init(
+                    error,
+                    metadata: .init(sender: self)
+                ),
                 domain: .translation
             )
 

@@ -22,7 +22,7 @@ final class LocalTranslationArchiverDelegate: TranslationArchiverDelegate, @unch
     private let ioLock = NSRecursiveLock()
 
     /// Serializes disk writes off the calling thread; lookups and mutations
-    /// operate on the in-memory archive and never wait for the disk.
+    /// operate on the in-memory archive and never wait for a write.
     private let persistenceQueue = DispatchQueue(
         label: "us.neotechnica.app-subsystem.translation-archiver-persistence",
         qos: .utility
@@ -41,7 +41,8 @@ final class LocalTranslationArchiverDelegate: TranslationArchiverDelegate, @unch
     /// Whether a write of the archive is scheduled and has yet to run.
     private var isWritePending = false
 
-    @Persistent(.translationArchive) private var persistedArchive: Set<Translation>?
+    @Persistent(.translationArchive)
+    private var persistedArchive: Set<Translation>?
 
     // MARK: - Init
 
@@ -178,7 +179,9 @@ final class LocalTranslationArchiverDelegate: TranslationArchiverDelegate, @unch
     private func loadArchiveIfNeeded() {
         guard !isArchiveLoaded else { return }
         isArchiveLoaded = true
-        archiveIndex = (persistedArchive ?? []).reduce(into: [String: Translation]()) { index, translation in
+        archiveIndex = (persistedArchive ?? []).reduce(
+            into: [String: Translation]()
+        ) { index, translation in
             index[indexKey(for: translation)] = translation
         }
     }

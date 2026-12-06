@@ -7,11 +7,14 @@
 
 /* Native */
 import Foundation
-
-@preconcurrency import Translator
 import UIKit
 
+/* Proprietary */
+@preconcurrency import Translator
+
 public extension TranslationService {
+    // MARK: - Methods
+
     /// Translates the given inputs asynchronously, with optional HUD
     /// and timeout support.
     ///
@@ -132,7 +135,9 @@ public extension TranslationService {
 
         return strings
             .keyPairs
-            .reduce(into: [TranslationOutputMap]()) { partialResult, keyPair in
+            .reduce(
+                into: [TranslationOutputMap]()
+            ) { partialResult, keyPair in
                 if let translation = translations.first(where: {
                     $0.input.value == keyPair.input.value
                 }) {
@@ -187,6 +192,8 @@ public extension TranslationService {
 
         return translation
     }
+
+    // MARK: - Auxiliary
 
     private func getTranslations(
         _ inputs: [TranslationInput],
@@ -267,21 +274,23 @@ public extension TranslationService {
         }
 
         let timeout = Timeout(after: timeoutConfig.duration) {
-            translations.projectedValue.withValue { existingTranslations in
-                let missingTranslations = inputs.filter { input in
-                    !existingTranslations.map(\.input).contains(input)
-                }
+            translations
+                .projectedValue
+                .withValue { existingTranslations in
+                    let missingTranslations = inputs.filter { input in
+                        !existingTranslations.map(\.input).contains(input)
+                    }
 
-                let fallbackTranslations = missingTranslations.map { input in
-                    Translation(
-                        input: input,
-                        output: input.original.sanitized,
-                        languagePair: languagePair
-                    )
-                }
+                    let fallbackTranslations = missingTranslations.map { input in
+                        Translation(
+                            input: input,
+                            output: input.original.sanitized,
+                            languagePair: languagePair
+                        )
+                    }
 
-                existingTranslations.append(contentsOf: fallbackTranslations)
-            }
+                    existingTranslations.append(contentsOf: fallbackTranslations)
+                }
 
             return complete(timedOut: true)
         }

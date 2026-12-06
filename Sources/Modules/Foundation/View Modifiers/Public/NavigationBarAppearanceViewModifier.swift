@@ -16,7 +16,8 @@ private struct NavigationBarAppearanceViewModifier: ViewModifier {
     private let previousAppearance: NavigationBarAppearance?
     private let restoreOnDisappear: Bool
 
-    @State private var viewID = UUID()
+    @State
+    private var viewID = UUID()
 
     // MARK: - Init
 

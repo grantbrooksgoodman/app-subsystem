@@ -40,6 +40,11 @@ import UIKit
 /// presentation contexts, or ``SizeClass/custom(minHeight:)`` for a
 /// specific value.
 public struct HeaderView: View {
+    // MARK: - Constants Accessors
+
+    private typealias Colors = FoundationConstants.Colors.HeaderView
+    private typealias Floats = FoundationConstants.CGFloats.HeaderView
+
     // MARK: - Types
 
     /// The visual appearance of the header's background.
@@ -117,11 +122,6 @@ public struct HeaderView: View {
         case right
     }
 
-    // MARK: - Constants Accessors
-
-    private typealias Colors = FoundationConstants.Colors.HeaderView
-    private typealias Floats = FoundationConstants.CGFloats.HeaderView
-
     // MARK: - Dependencies
 
     @Dependency(\.uiApplication) private var uiApplication: UIApplication
@@ -176,7 +176,9 @@ public struct HeaderView: View {
                 }
             }
         }
-        .background(Color(uiColor: attributes.appearance.backgroundColor))
+        .background(
+            Color(uiColor: attributes.appearance.backgroundColor)
+        )
     }
 
     // MARK: - Content View
@@ -185,7 +187,10 @@ public struct HeaderView: View {
         HStack {
             HStack {
                 if let leftItem {
-                    peripheralButton(for: leftItem, alignment: .left)
+                    peripheralButton(
+                        for: leftItem,
+                        alignment: .left
+                    )
                 }
 
                 Spacer()
@@ -215,7 +220,10 @@ public struct HeaderView: View {
                 Spacer()
 
                 if let rightItem {
-                    peripheralButton(for: rightItem, alignment: .right)
+                    peripheralButton(
+                        for: rightItem,
+                        alignment: .right
+                    )
                 }
             }
         }
@@ -225,11 +233,15 @@ public struct HeaderView: View {
 
     // MARK: - Center Image
 
-    private func centerImage(for attributes: ImageAttributes) -> some View {
+    private func centerImage(
+        for attributes: ImageAttributes
+    ) -> some View {
         attributes.image
             .renderingMode(.template)
             .resizable()
-            .foregroundStyle(isThemed ? .navigationBarTitle : attributes.foregroundColor)
+            .foregroundStyle(
+                isThemed ? .navigationBarTitle : attributes.foregroundColor
+            )
             .ifLet(attributes.size) { image, size in
                 image
                     .frame(
@@ -252,7 +264,9 @@ public struct HeaderView: View {
     private func centerText(for attributes: TextAttributes) -> some View {
         Text(attributes.string)
             .font(attributes.font)
-            .foregroundStyle(isThemed ? .navigationBarTitle : attributes.foregroundColor)
+            .foregroundStyle(
+                isThemed ? .navigationBarTitle : attributes.foregroundColor
+            )
             .lineLimit(
                 attributes.string.count >= Int(Floats.longCenterItemTextCharacterCountThreshold) ? Int(Floats.longCenterItemTextLineLimit) : 1
             )
@@ -266,8 +280,13 @@ public struct HeaderView: View {
     private var dividerView: some View {
         if attributes.showsDivider {
             Rectangle()
-                .frame(maxWidth: .infinity, maxHeight: Floats.separatorMaxHeight)
-                .foregroundStyle(ThemeService.isDarkModeActive ? Colors.separatorDarkForeground : Colors.separatorLightForeground)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: Floats.separatorMaxHeight
+                )
+                .foregroundStyle(
+                    ThemeService.isDarkModeActive ? Colors.separatorDarkForeground : Colors.separatorLightForeground
+                )
         }
     }
 
@@ -287,7 +306,9 @@ public struct HeaderView: View {
                         .resizable()
                         .scaledToFit()
                         .fontWeight(attributes.image.weight)
-                        .foregroundStyle(isThemed ? (attributes.isEnabled ? .accent : .disabled) : attributes.image.foregroundColor)
+                        .foregroundStyle(
+                            isThemed ? (attributes.isEnabled ? .accent : .disabled) : attributes.image.foregroundColor
+                        )
                         .ifLet(attributes.image.size) { image, size in
                             image
                                 .frame(
@@ -309,7 +330,9 @@ public struct HeaderView: View {
                 } label: {
                     Text(attributes.text.string)
                         .font(attributes.text.font)
-                        .foregroundStyle(isThemed ? (attributes.isEnabled ? .accent : .disabled) : attributes.text.foregroundColor)
+                        .foregroundStyle(
+                            isThemed ? (attributes.isEnabled ? .accent : .disabled) : attributes.text.foregroundColor
+                        )
                         .lineLimit(1)
                         .minimumScaleFactor(Floats.textMinimumScaleFactor)
                 }

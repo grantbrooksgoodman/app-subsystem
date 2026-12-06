@@ -48,7 +48,9 @@ public extension TranslatedLabelStringCollection {
 
 enum ForcedUpdateModalPageViewStrings: TranslatedLabelStrings {
     static var keyPairs: [TranslationInputMap] {
-        TranslatedLabelStringCollection.ForcedUpdateModalPageViewStringKey.allCases
+        TranslatedLabelStringCollection
+            .ForcedUpdateModalPageViewStringKey
+            .allCases
             .map {
                 TranslationInputMap(
                     key: .forcedUpdateModalPageView($0),
@@ -62,7 +64,9 @@ enum ForcedUpdateModalPageViewStrings: TranslatedLabelStrings {
 }
 
 extension TranslatedLabelStringCollection {
-    static func forcedUpdateModalPageView(_ key: ForcedUpdateModalPageViewStringKey) -> TranslatedLabelStringCollection {
+    static func forcedUpdateModalPageView(
+        _ key: ForcedUpdateModalPageViewStringKey
+    ) -> TranslatedLabelStringCollection {
         .init(key.rawValue)
     }
 }

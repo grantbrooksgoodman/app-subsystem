@@ -26,6 +26,7 @@ struct ForcedUpdateModalPageReducer: Reducer {
         case viewAppeared
 
         case installButtonTapped
+
         case remoteAppIconImageReturned(UIImage?)
         case resolveFailed(Exception)
         case resolveReturned([TranslationOutputMap])
@@ -42,8 +43,13 @@ struct ForcedUpdateModalPageReducer: Reducer {
         var versionLabelText = ""
         var viewState: StatefulView.ViewState = .loading
 
+        /* MARK: Computed Properties */
+
         fileprivate var installButtonRedirectURL: URL? {
-            AppSubsystem.delegates.forcedUpdateModal?.installButtonRedirectURL
+            AppSubsystem
+                .delegates
+                .forcedUpdateModal?
+                .installButtonRedirectURL
         }
 
         /* MARK: Init */
@@ -57,7 +63,10 @@ struct ForcedUpdateModalPageReducer: Reducer {
 
     // MARK: - Reduce
 
-    func reduce(into state: inout State, action: Action) -> Effect<Action> {
+    func reduce(
+        into state: inout State,
+        action: Action
+    ) -> Effect<Action> {
         switch action {
         case .viewAppeared:
             state.appIconImage = AppIconImageUtility.shared.localAppIconImage.swiftUIImage
@@ -94,8 +103,7 @@ struct ForcedUpdateModalPageReducer: Reducer {
             }
 
             let remoteAppIconImageTask: Effect<Action> = .task {
-                let result = await AppIconImageUtility.shared.remoteAppIconImage
-                return .remoteAppIconImageReturned(result)
+                await .remoteAppIconImageReturned(AppIconImageUtility.shared.remoteAppIconImage)
             }
 
             let resolveTask: Effect<Action> = .task {
@@ -113,13 +121,19 @@ struct ForcedUpdateModalPageReducer: Reducer {
                 .merge(with: resolveTask)
 
         case .installButtonTapped:
-            guard let installButtonRedirectURL = state.installButtonRedirectURL else { return .none }
+            guard let installButtonRedirectURL = state.installButtonRedirectURL else {
+                return .none
+            }
+
             return .fireAndForget { @MainActor in
                 uiApplication.open(installButtonRedirectURL)
             }
 
         case let .remoteAppIconImageReturned(remoteAppIconImage):
-            guard let remoteAppIconImage else { return .none }
+            guard let remoteAppIconImage else {
+                return .none
+            }
+
             state.appIconImage = .init(uiImage: remoteAppIconImage)
 
         case let .resolveFailed(exception):

@@ -13,7 +13,9 @@ import Translator
 
 /// The dependency key that provides a ``LanguageRecognitionService`` instance.
 public enum LanguageRecognitionServiceDependency: DependencyKey {
-    public static func resolve(_: DependencyValues) -> LanguageRecognitionService {
+    public static func resolve(
+        _: DependencyValues
+    ) -> LanguageRecognitionService {
         .shared
     }
 }

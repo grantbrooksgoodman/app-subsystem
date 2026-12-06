@@ -31,7 +31,6 @@ private struct HeaderViewModifier: ViewModifier {
     private let popGestureAction: (() -> Void)?
     private let rightItem: HeaderView.PeripheralButtonType?
     private let usesInlineDisplayMode: Bool
-    private let usesV26Attributes: Bool
 
     // MARK: - Computed Properties
 
@@ -114,10 +113,10 @@ private struct HeaderViewModifier: ViewModifier {
             showsDivider: false,
             sizeClass: attributes.sizeClass
         ) : attributes
+
         self.popGestureAction = popGestureAction
         self.embedsInNavigationWindow = embedsInNavigationWindow
         self.usesInlineDisplayMode = usesInlineDisplayMode
-        self.usesV26Attributes = usesV26Attributes
     }
 
     // MARK: - Body
@@ -127,9 +126,7 @@ private struct HeaderViewModifier: ViewModifier {
             .if(usesInlineDisplayMode) { content in
                 inlineNavigationBody(for: content)
                     .ifLet(popGestureAction) { content, popGestureAction in
-                        content.popGesture(
-                            popGestureAction
-                        )
+                        content.popGesture(popGestureAction)
                     }
             } else: {
                 $0
@@ -145,18 +142,13 @@ private struct HeaderViewModifier: ViewModifier {
 
     // MARK: - Toolbar Items
 
-    private var toolbarItems: [NavigationWindow.Toolbar.Item] {
-        [
-            leadingToolbarItem,
-            principalToolbarItem,
-            trailingToolbarItem,
-        ].compactMap(\.self)
-    }
-
     private var leadingToolbarItem: NavigationWindow.Toolbar.Item? {
         guard let leftItem else { return nil }
         return .init(placement: .topBarLeading) {
-            peripheralToolbarButton(for: leftItem, isLeadingItem: true)
+            peripheralToolbarButton(
+                for: leftItem,
+                isLeadingItem: true
+            )
         }
     }
 
@@ -173,36 +165,25 @@ private struct HeaderViewModifier: ViewModifier {
         }
     }
 
+    private var toolbarItems: [NavigationWindow.Toolbar.Item] {
+        [
+            leadingToolbarItem,
+            principalToolbarItem,
+            trailingToolbarItem,
+        ].compactMap(\.self)
+    }
+
     private var trailingToolbarItem: NavigationWindow.Toolbar.Item? {
         guard let rightItem else { return nil }
         return .init(placement: .topBarTrailing) {
-            peripheralToolbarButton(for: rightItem, isLeadingItem: false)
+            peripheralToolbarButton(
+                for: rightItem,
+                isLeadingItem: false
+            )
         }
     }
 
     // MARK: - Auxiliary
-
-    private func inlineNavigationContent(for content: Content) -> some View {
-        ZStack(alignment: .top) {
-            Color.clear
-                .frame(width: .zero, height: .zero)
-                .ignoresSafeArea(edges: .top)
-                .navigationBarAppearance(
-                    navigationBarAppearance,
-                    restoreOnDisappear: attributes.restoreOnDisappear
-                )
-
-            content
-
-            Rectangle()
-                .fill(Color(uiColor: attributes.appearance.backgroundColor))
-                .frame(
-                    height:
-                    NavigationBar.height + Floats.navigationBarHeightIncrement
-                )
-                .ignoresSafeArea(edges: .top)
-        }
-    }
 
     @ViewBuilder
     private func inlineNavigationBody(for content: Content) -> some View {
@@ -218,6 +199,29 @@ private struct HeaderViewModifier: ViewModifier {
             inlineNavigationContent(for: content)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { NavigationWindow.Toolbar(toolbarItems) }
+        }
+    }
+
+    private func inlineNavigationContent(
+        for content: Content
+    ) -> some View {
+        ZStack(alignment: .top) {
+            Color.clear
+                .frame(width: .zero, height: .zero)
+                .ignoresSafeArea(edges: .top)
+                .navigationBarAppearance(
+                    navigationBarAppearance,
+                    restoreOnDisappear: attributes.restoreOnDisappear
+                )
+
+            content
+
+            Rectangle()
+                .fill(Color(uiColor: attributes.appearance.backgroundColor))
+                .frame(
+                    height: NavigationBar.height + Floats.navigationBarHeightIncrement
+                )
+                .ignoresSafeArea(edges: .top)
         }
     }
 
@@ -238,7 +242,9 @@ private struct HeaderViewModifier: ViewModifier {
                         .resizable()
                         .scaledToFit()
                         .fontWeight(attributes.image.weight)
-                        .foregroundStyle(isThemed ? (attributes.isEnabled ? .accent : .disabled) : attributes.image.foregroundColor)
+                        .foregroundStyle(
+                            isThemed ? (attributes.isEnabled ? .accent : .disabled) : attributes.image.foregroundColor
+                        )
                         .ifLet(attributes.image.size) { image, size in
                             image
                                 .frame(
@@ -278,10 +284,17 @@ private struct HeaderViewModifier: ViewModifier {
                     } label: {
                         Text(attributes.text.string)
                             .font(attributes.text.font)
-                            .foregroundStyle(isThemed ? (attributes.isEnabled ? .accent : .disabled) : attributes.text.foregroundColor)
+                            .foregroundStyle(
+                                isThemed ? (attributes.isEnabled ? .accent : .disabled) : attributes.text.foregroundColor
+                            )
                             .lineLimit(1)
-                            .minimumScaleFactor(Floats.toolbarButtonLabelMinimumScaleFactor)
-                            .padding(.horizontal, Floats.toolbarButtonLabelHorizontalPadding)
+                            .minimumScaleFactor(
+                                Floats.toolbarButtonLabelMinimumScaleFactor
+                            )
+                            .padding(
+                                .horizontal,
+                                Floats.toolbarButtonLabelHorizontalPadding
+                            )
                     }
                     .disabled(!attributes.isEnabled)
                 }

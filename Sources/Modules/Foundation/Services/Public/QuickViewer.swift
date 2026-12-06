@@ -18,7 +18,7 @@ import QuickLook
 /// ```swift
 /// @Dependency(\.quickViewer) var quickViewer: QuickViewer
 ///
-/// quickViewer.preview(
+/// try quickViewer.preview(
 ///     filesAtPaths: [documentPath],
 ///     title: "Report"
 /// )

@@ -69,7 +69,7 @@ public struct GroupedListView: View {
         self.footerText = footerText ?? rows.concatenatedFooterText
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     public var body: some View {
         if headerText != nil || footerText != nil {
@@ -102,7 +102,10 @@ public struct GroupedListView: View {
 
     private var listView: some View {
         VStack(spacing: 0) {
-            ForEach(0 ..< rows.count, id: \.self) { index in
+            ForEach(
+                0 ..< rows.count,
+                id: \.self
+            ) { index in
                 ListRowView(rows[index])
                     .if(index != rows.count - 1) {
                         $0
@@ -127,10 +130,12 @@ private extension [ListRowView.Configuration] {
         let countGreaterThanOne = count > 1
         let concatenated = reduce(into: [String]()) { partialResult, configuration in
             if let footerText = configuration.footerText {
-                let string = countGreaterThanOne ? "\(configuration.innerText.uppercased())\n\(footerText)" : footerText
-                partialResult.append(string)
+                partialResult.append(countGreaterThanOne ? "\(configuration.innerText.uppercased())\n\(footerText)" : footerText)
             }
-        }.joined(separator: "\n\n").trimmingTrailingNewlines.trimmingBorderedWhitespace
+        }
+        .joined(separator: "\n\n")
+        .trimmingTrailingNewlines
+        .trimmingBorderedWhitespace
 
         guard !concatenated.isBlank else { return nil }
         return concatenated
@@ -141,7 +146,10 @@ private extension [ListRowView.Configuration] {
             if let headerText = configuration.headerText {
                 partialResult.append(headerText)
             }
-        }.joined(separator: " / ").trimmingTrailingNewlines.trimmingBorderedWhitespace
+        }
+        .joined(separator: " / ")
+        .trimmingTrailingNewlines
+        .trimmingBorderedWhitespace
 
         guard !concatenated.isBlank else { return nil }
         return concatenated
@@ -149,7 +157,9 @@ private extension [ListRowView.Configuration] {
 
     @MainActor
     var strippingMetadata: [ListRowView.Configuration] {
-        reduce(into: [ListRowView.Configuration]()) { partialResult, configuration in
+        reduce(
+            into: [ListRowView.Configuration]()
+        ) { partialResult, configuration in
             partialResult.append(.init(
                 configuration.interaction,
                 headerText: nil,

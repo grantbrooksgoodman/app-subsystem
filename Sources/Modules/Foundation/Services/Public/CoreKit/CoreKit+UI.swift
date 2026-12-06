@@ -27,16 +27,14 @@ public extension CoreKit {
         public struct OverlayActivityIndicatorConfiguration: Sendable {
             /* MARK: Properties */
 
-            let color: UIColor
-            let style: UIActivityIndicatorView.Style
-
-            /* MARK: Computed Properties */
-
             /// A large, white activity indicator.
             public static let largeWhite: OverlayActivityIndicatorConfiguration = .init(
                 style: .large,
                 color: .white
             )
+
+            let color: UIColor
+            let style: UIActivityIndicatorView.Style
 
             /* MARK: Init */
 
@@ -121,7 +119,9 @@ public extension CoreKit {
         ///
         /// - Parameter animated: Pass `true` to fade the overlay out.
         ///   The default is `true`.
-        public func removeOverlay(animated: Bool = true) {
+        public func removeOverlay(
+            animated: Bool = true
+        ) {
             uiApplication.mainWindow?.removeOverlay(animated: animated)
         }
 
@@ -135,7 +135,8 @@ public extension CoreKit {
         /// - Parameter isEnabled: Pass `true` to enable glass
         ///   tinting, or `false` to disable it.
         public func toggleGlassTinting(on isEnabled: Bool) {
-            @Persistent(.isGlassTintingEnabled) var isGlassTintingEnabled: Bool?
+            @Persistent(.isGlassTintingEnabled)
+            var isGlassTintingEnabled: Bool?
 
             isGlassTintingEnabled = isEnabled
             defaults.synchronize() // NIT: Trying to force sync.
@@ -201,9 +202,13 @@ public extension CoreKit {
         ///
         /// - Parameter style: The interface style to apply. Pass
         ///   `.unspecified` to follow the system setting.
-        public func overrideUserInterfaceStyle(_ style: UIUserInterfaceStyle) {
+        public func overrideUserInterfaceStyle(
+            _ style: UIUserInterfaceStyle
+        ) {
             StatusBar.overrideStyle(style.statusBarStyle)
-            uiApplication.windows.forEach { $0.overrideUserInterfaceStyle = style }
+            uiApplication
+                .windows
+                .forEach { $0.overrideUserInterfaceStyle = style }
         }
 
         /// Returns a stable integer tag for the given view name.
@@ -239,8 +244,7 @@ public extension CoreKit {
                 float += float / Float(position * (index + 1))
             }
 
-            let rawString = String(float).removingOccurrences(of: ["."])
-            let semTag = Int(rawString) ?? Int(float)
+            let semTag = Int(String(float).removingOccurrences(of: ["."])) ?? Int(float)
             let collidingName = Self.semTags.wrappedValue.first(where: {
                 $0.value == semTag
             })?.key
@@ -269,7 +273,9 @@ public extension CoreKit {
             startDismissingInteractiveContent()
         }
 
-        func unblockUserInteraction(for reason: InteractionBlockingReason) {
+        func unblockUserInteraction(
+            for reason: InteractionBlockingReason
+        ) {
             Self.blockingReasons.wrappedValue.remove(reason)
             Self.sheetDismissingReasons.wrappedValue.remove(reason)
             guard !Self.isBlockingUserInteraction else { return }
@@ -287,11 +293,18 @@ public extension CoreKit {
 
             let keyVC = uiApplication.keyViewController
             guard embedded else {
-                keyVC?.present(viewController, animated: animated)
+                keyVC?.present(
+                    viewController,
+                    animated: animated
+                )
+
                 return
             }
 
-            keyVC?.present(UINavigationController(rootViewController: viewController), animated: animated)
+            keyVC?.present(
+                UINavigationController(rootViewController: viewController),
+                animated: animated
+            )
         }
 
         private func queuePresentation(
@@ -332,6 +345,16 @@ private extension CoreKit.UI {
 
     // MARK: - Interactive Content Dismissal
 
+    func dismissInteractiveContent() {
+        Toast.hide()
+        uiApplication.dismissAlertControllers()
+        if !Self.sheetDismissingReasons.wrappedValue.isEmpty {
+            uiApplication.dismissSheets()
+        }
+
+        uiApplication.resignFirstResponders()
+    }
+
     func startDismissingInteractiveContent() {
         guard Self.dismissalTask.wrappedValue == nil else { return }
         Self.dismissalTask.wrappedValue = Task { @MainActor in
@@ -346,16 +369,6 @@ private extension CoreKit.UI {
     func stopDismissingInteractiveContent() {
         Self.dismissalTask.wrappedValue?.cancel()
         Self.dismissalTask.wrappedValue = nil
-    }
-
-    func dismissInteractiveContent() {
-        Toast.hide()
-        uiApplication.dismissAlertControllers()
-        if !Self.sheetDismissingReasons.wrappedValue.isEmpty {
-            uiApplication.dismissSheets()
-        }
-
-        uiApplication.resignFirstResponders()
     }
 }
 

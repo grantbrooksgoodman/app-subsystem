@@ -67,8 +67,8 @@ public extension ComponentKit {
         ) {
             action()
         }
-        .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
+        .buttonStyle(.borderedProminent)
         .tint(backgroundColor)
         .if(usesShadow) {
             $0.shadow(

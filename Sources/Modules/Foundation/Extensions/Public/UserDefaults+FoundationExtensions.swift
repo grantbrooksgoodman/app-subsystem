@@ -54,7 +54,11 @@ public extension UserDefaults {
 
             case let .permanentAndSubsystemKeys(plus: additionalKeys):
                 let additionalKeys = additionalKeys ?? []
-                let permanentKeys = AppSubsystem.delegates.permanentPersistentStorageKeys?.permanentKeys ?? []
+                let permanentKeys = AppSubsystem
+                    .delegates
+                    .permanentPersistentStorageKeys?
+                    .permanentKeys ?? []
+
                 return (additionalKeys + permanentKeys + PersistentStorageKey.subsystemKeys).unique
 
             case let .subsystemKeys(plus: additionalKeys):
@@ -95,18 +99,22 @@ public extension UserDefaults {
     /// ``AppSubsystem/Delegates/PermanentPersistentStorageKeyDelegate``
     /// and subsystem-internal keys.
     ///
-    /// - Important: Every file at the top level of the Application
-    ///   Support directory whose name doesn't match a preserved key
-    ///   is deleted. Subdirectories are left in place.
+    /// - Important: Every non-hidden file at the top level of the
+    ///   Application Support directory whose name doesn't match a
+    ///   preserved key is deleted. Subdirectories are left in place.
     ///
     /// - Parameter preserving: The preservation strategy. The default
     ///   is ``KeyPreservationStrategy/permanentAndSubsystemKeys(plus:)``.
-    func reset(preserving: KeyPreservationStrategy = .permanentAndSubsystemKeys()) {
+    func reset(
+        preserving: KeyPreservationStrategy = .permanentAndSubsystemKeys()
+    ) {
         @Dependency(\.fileManager) var fileManager: FileManager
 
         let preservedKeys = preserving.keys
         let dictionary = dictionaryRepresentation()
-        let preservedValues = preservedKeys.reduce(into: [String: Any]()) { partialResult, key in
+        let preservedValues = preservedKeys.reduce(
+            into: [String: Any]()
+        ) { partialResult, key in
             if let value = value(forKey: key.rawValue) {
                 partialResult[key.rawValue] = value
             }
@@ -114,7 +122,10 @@ public extension UserDefaults {
 
         dictionary.keys.forEach { removeObject(forKey: $0) }
         for (key, value) in preservedValues {
-            set(value, forKey: key)
+            set(
+                value,
+                forKey: key
+            )
         }
 
         // Values archived by Persistent live only in files
@@ -131,6 +142,7 @@ public extension UserDefaults {
             guard (try? fileURL.resourceValues(
                 forKeys: [.isRegularFileKey]
             ))?.isRegularFile == true else { continue }
+
             try? fileManager.removeItem(at: fileURL)
         }
 
@@ -146,7 +158,10 @@ public extension UserDefaults {
         _ value: Any?,
         forKey defaultName: PersistentStorageKey
     ) {
-        set(value, forKey: defaultName.rawValue)
+        set(
+            value,
+            forKey: defaultName.rawValue
+        )
     }
 
     /// Returns the value for the given key, or `nil` if no value

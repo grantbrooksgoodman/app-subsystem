@@ -18,7 +18,7 @@ import SwiftUI
 /// var body: some View {
 ///     ThemedView {
 ///         Text("Hello")
-///             .foregroundStyle(.titleText)
+///             .foregroundStyle(Color.titleText)
 ///     }
 /// }
 /// ```
@@ -69,7 +69,7 @@ public struct ThemedView: View {
         self.restoresNavigationBarAppearanceOnDisappear = restoresNavigationBarAppearanceOnDisappear
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     public var body: some View {
         Themed(
@@ -91,7 +91,8 @@ private struct Themed: View {
 
     private let viewBody: () -> any View
 
-    @StateObject private var viewModel: ViewModel<ThemedReducer>
+    @StateObject
+    private var viewModel: ViewModel<ThemedReducer>
 
     // MARK: - Init
 
@@ -110,7 +111,7 @@ private struct Themed: View {
         )
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
         viewBody()

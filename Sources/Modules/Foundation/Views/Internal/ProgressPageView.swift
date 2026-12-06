@@ -20,11 +20,13 @@ struct ProgressPageView: View {
 
     // MARK: - Init
 
-    init(backgroundColor: Color = Color.background) {
+    init(
+        backgroundColor: Color = Color.background
+    ) {
         self.backgroundColor = backgroundColor
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
         ThemedView {

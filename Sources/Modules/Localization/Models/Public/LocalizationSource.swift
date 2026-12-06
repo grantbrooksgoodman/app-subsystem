@@ -32,7 +32,7 @@ import Foundation
 /// from the app's property list. The ``subsystem`` source is
 /// used primarily by AppSubsystem itself, but apps can also
 /// pass it to resolve the subsystem's built-in strings. For the
-/// full list of available keys, see ``SubsystemStringKey``.
+/// full list of available keys, see `SubsystemStringKey.swift`.
 ///
 /// - SeeAlso: ``Localized``, ``LocalizedStringKeyRepresentable``
 public enum LocalizationSource: Hashable, Sendable {

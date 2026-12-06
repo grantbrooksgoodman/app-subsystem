@@ -51,11 +51,14 @@ public enum ThemeService {
     /// style, and notifies all themed views of the change.
     public private(set) static var currentTheme = UITheme.default {
         didSet {
-            @Persistent(.currentThemeID) var currentThemeID: String?
+            @Persistent(.currentThemeID)
+            var currentThemeID: String?
             currentThemeID = currentTheme.encodedHash
 
             setStyle()
-            SharedEvent(\.themedViewAppearanceChanged).wrappedValue.send()
+            SharedEvent(\.themedViewAppearanceChanged)
+                .wrappedValue
+                .send()
         }
     }
 
@@ -100,7 +103,8 @@ public enum ThemeService {
         _ theme: UITheme,
         checkStyle: Bool = true
     ) {
-        @Persistent(.pendingThemeID) var pendingThemeID: String?
+        @Persistent(.pendingThemeID)
+        var pendingThemeID: String?
 
         guard checkStyle else {
             pendingThemeID = nil
@@ -131,6 +135,7 @@ public enum ThemeService {
             Task.delayed(by: .milliseconds(10)) { @MainActor in
                 setStyle()
             }
+
             return
         }
 

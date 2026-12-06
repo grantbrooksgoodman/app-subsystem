@@ -95,7 +95,9 @@ public extension Toast {
             )
         }
 
-        let inputs = keys.reduce(into: [TranslationInput]()) { partialResult, key in
+        let inputs = keys.reduce(
+            into: [TranslationInput]()
+        ) { partialResult, key in
             switch key {
             case .message: partialResult.append(.init(toast.message))
             case .title: if let title = toast.title { partialResult.append(.init(title)) }
@@ -144,16 +146,14 @@ public extension Toast {
     /// This method is safe to call when no toast is showing; it
     /// returns immediately.
     static func hide() {
+        @Dependency(\.uiApplication.mainWindow) var mainWindow: UIWindow?
         @SharedState(\.rootViewToast) var rootViewToast
         @SharedState(\.rootViewToastAction) var rootViewToastAction
 
         guard UIApplication.iOS28IsAvailable else {
             rootViewToast = nil
-            rootViewToastAction = nil
-            return
+            return rootViewToastAction = nil
         }
-
-        @Dependency(\.uiApplication.mainWindow) var mainWindow: UIWindow?
 
         guard !isHidden,
               let rootOverlayWindow = mainWindow?.firstSubview(for: "ROOT_OVERLAY_WINDOW") else { return }
@@ -161,7 +161,8 @@ public extension Toast {
         rootViewToast = nil
         rootViewToastAction = nil
 
-        @Persistent(.hidesBuildInfoOverlay) var hidesBuildInfoOverlay: Bool?
+        @Persistent(.hidesBuildInfoOverlay)
+        var hidesBuildInfoOverlay: Bool?
         if hidesBuildInfoOverlay == false {
             BuildInfoOverlay.show()
         }
@@ -181,7 +182,9 @@ public extension Toast {
     /// ``restoreDefaultColorPalette()`` is called.
     ///
     /// - Parameter colorPalette: The color palette to apply.
-    static func overrideDefaultColorPalette(_ colorPalette: Toast.ColorPalette) {
+    static func overrideDefaultColorPalette(
+        _ colorPalette: Toast.ColorPalette
+    ) {
         Toast.overrideColorPalette = colorPalette
     }
 
@@ -193,7 +196,9 @@ public extension Toast {
 
     // MARK: - Auxiliary
 
-    internal static func updateFrameForKeyboardAppearance(_ keyboardHeight: CGFloat) {
+    internal static func updateFrameForKeyboardAppearance(
+        _ keyboardHeight: CGFloat
+    ) {
         @Dependency(\.uiApplication.mainWindow) var mainWindow: UIWindow?
         @SharedState(\.rootViewToast) var rootViewToast
 
@@ -208,7 +213,9 @@ public extension Toast {
         rootOverlayWindow.isUserInteractionEnabled = true
     }
 
-    private static func frame(_ appearanceEdge: Toast.AppearanceEdge) -> CGRect? {
+    private static func frame(
+        _ appearanceEdge: Toast.AppearanceEdge
+    ) -> CGRect? {
         @Dependency(\.uiApplication.mainWindow) var mainWindow: UIWindow?
         guard let mainWindow else { return nil }
 
@@ -234,13 +241,17 @@ public extension Toast {
             bottomEdgeOrigin.y += 30
         }
 
-        return .init(origin: appearanceEdge == .bottom ? bottomEdgeOrigin : topEdgeOrigin, size: size)
+        return .init(
+            origin: appearanceEdge == .bottom ? bottomEdgeOrigin : topEdgeOrigin,
+            size: size
+        )
     }
 
     private static func _show(
         _ toast: Toast,
         onTap: (@MainActor @Sendable () -> Void)? = nil
     ) {
+        @Dependency(\.uiApplication.mainWindow) var mainWindow: UIWindow?
         @SharedState(\.rootViewToast) var rootViewToast
         @SharedState(\.rootViewToastAction) var rootViewToastAction
 
@@ -260,16 +271,14 @@ public extension Toast {
                     onTap: onTap
                 )
             }
+
             return
         }
 
         guard UIApplication.iOS28IsAvailable else {
             rootViewToast = toast
-            rootViewToastAction = onTap
-            return
+            return rootViewToastAction = onTap
         }
-
-        @Dependency(\.uiApplication.mainWindow) var mainWindow: UIWindow?
 
         guard let rootOverlayWindow = mainWindow?.firstSubview(for: "ROOT_OVERLAY_WINDOW"),
               let overlayFrame = frame(toast.type.appearanceEdge ?? .top) else { return }
@@ -289,6 +298,7 @@ public extension Toast {
             Task.delayed(by: .milliseconds(500)) { @MainActor in
                 setUpView()
             }
+
             return
         }
 

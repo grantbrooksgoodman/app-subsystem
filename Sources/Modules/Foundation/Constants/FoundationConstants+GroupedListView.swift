@@ -12,8 +12,6 @@ import Foundation
 
 extension FoundationConstants.CGFloats {
     enum GroupedListView {
-        /* MARK: Properties */
-
         static let cornerRadius: CGFloat = 20
 
         static let dividerAlternateLeadingPadding: CGFloat = 60

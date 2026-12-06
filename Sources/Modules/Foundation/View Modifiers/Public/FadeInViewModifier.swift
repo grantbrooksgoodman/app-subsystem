@@ -15,11 +15,15 @@ private struct FadeInViewModifier: ViewModifier {
     private let delay: Duration
     private let duration: Duration
 
-    @State private var opacity: CGFloat = 0
+    @State
+    private var opacity: CGFloat = 0
 
     // MARK: - Init
 
-    init(_ duration: Duration, delay: Duration) {
+    init(
+        _ duration: Duration,
+        delay: Duration
+    ) {
         self.duration = duration
         self.delay = delay
     }
@@ -37,7 +41,10 @@ private struct FadeInViewModifier: ViewModifier {
                     }
                 }
 
-                guard delay != .zero else { return animateOpacity() }
+                guard delay != .zero else {
+                    return animateOpacity()
+                }
+
                 Task.delayed(by: delay) { @MainActor in
                     animateOpacity()
                 }

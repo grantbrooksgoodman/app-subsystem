@@ -46,8 +46,7 @@ public extension UIImage {
         completion: @escaping @Sendable (_ image: UIImage?) -> Void
     ) {
         guard let url = URL(string: link) else {
-            completion(nil)
-            return
+            return completion(nil)
         }
 
         downloadedFrom(url) { image in
@@ -66,8 +65,7 @@ public extension UIImage {
         urlSession.dataTask(with: url) { data, _, _ in
             guard let data,
                   let image = UIImage(data: data) else {
-                completion(nil)
-                return
+                return completion(nil)
             }
 
             completion(image)

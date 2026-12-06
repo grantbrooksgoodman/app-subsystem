@@ -17,17 +17,23 @@ enum BuildInfoOverlay {
 
     // MARK: - Methods
 
-    static func hide(persistSetting: Bool = true) {
+    static func hide(
+        persistSetting: Bool = true
+    ) {
         SharedState(\.isBuildInfoOverlayHidden).wrappedValue = true
         guard persistSetting else { return }
-        @Persistent(.hidesBuildInfoOverlay) var hidesBuildInfoOverlay: Bool?
+        @Persistent(.hidesBuildInfoOverlay)
+        var hidesBuildInfoOverlay: Bool?
         hidesBuildInfoOverlay = true
     }
 
-    static func show(persistSetting: Bool = true) {
+    static func show(
+        persistSetting: Bool = true
+    ) {
         SharedState(\.isBuildInfoOverlayHidden).wrappedValue = false
         guard persistSetting else { return }
-        @Persistent(.hidesBuildInfoOverlay) var hidesBuildInfoOverlay: Bool?
+        @Persistent(.hidesBuildInfoOverlay)
+        var hidesBuildInfoOverlay: Bool?
         hidesBuildInfoOverlay = false
     }
 }

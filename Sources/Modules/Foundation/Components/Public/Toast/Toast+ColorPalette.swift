@@ -14,9 +14,8 @@ public extension Toast {
     /// toast.
     ///
     /// Supply a `ColorPalette` when you need a toast whose colors
-    /// differ from the defaults provided by the toast's ``Style``.
-    /// Each property is optional; when `nil`, the corresponding default
-    /// color is used.
+    /// differ from the defaults. Each property is optional; when
+    /// `nil`, the corresponding default color is used.
     struct ColorPalette: Equatable, Sendable {
         // MARK: - Properties
 
@@ -29,8 +28,7 @@ public extension Toast {
 
         /// Creates a color palette with the given overrides.
         ///
-        /// Pass `nil` for any color to fall back to the toast style's
-        /// default.
+        /// Pass `nil` for any color to fall back to its default.
         ///
         /// - Parameters:
         ///   - accent: The icon accent color.

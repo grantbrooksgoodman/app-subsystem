@@ -29,11 +29,11 @@ public extension Exception {
     ///
     /// ## Identifiers
     ///
-    /// The ``id`` property produces a compact hex string derived from
+    /// The `id` property produces a compact hex string derived from
     /// the file name and line number, suitable for use in log output
     /// and diagnostics.
     ///
-    /// - SeeAlso: ``Exception``, ``MetadataProtocol``
+    /// - SeeAlso: ``Exception``
     struct Metadata: MetadataProtocol, @unchecked Sendable {
         // MARK: - Properties
 
@@ -48,7 +48,12 @@ public extension Exception {
             var hexCharacters = fileName
                 .compactMap(\.asciiValue)
                 .reduce(into: [String]()) { partialResult, asciiValue in
-                    partialResult.append(String(format: "%02X", asciiValue))
+                    partialResult.append(
+                        String(
+                            format: "%02X",
+                            asciiValue
+                        )
+                    )
                 }
 
             if hexCharacters.count > 3 {
@@ -87,7 +92,10 @@ public extension Exception {
 
         // MARK: - Equatable Conformance
 
-        public static func == (left: Self, right: Self) -> Bool {
+        public static func == (
+            left: Self,
+            right: Self
+        ) -> Bool {
             let sameFileName = left.fileName == right.fileName
             let sameFunction = left.function == right.function
             let sameLine = left.line == right.line

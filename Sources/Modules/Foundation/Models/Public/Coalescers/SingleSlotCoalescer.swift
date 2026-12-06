@@ -27,7 +27,9 @@ public struct SingleSlotKey: Hashable, Sendable {
 /// ```swift
 /// // Throwing: callers share the result or the error.
 /// let profile = SingleSlotCoalescer<Profile, Exception>()
-/// let current = try await profile { try await loadProfile() }
+/// let current = try await profile { () async throws(Exception) -> Profile in
+///     try await loadProfile()
+/// }
 ///
 /// // Non-throwing: the operation cannot fail, so neither can the call.
 /// let count = SingleSlotCoalescer<Int, Never>()

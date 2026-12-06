@@ -31,11 +31,10 @@ import AlertKit
 /// )
 /// ```
 ///
-/// The ``primaryAttributes`` are applied to the full string first.
-/// Each entry in ``secondaryAttributes`` is then applied to every
-/// occurrence of its ``StringAttributes/stringRanges`` within the
-/// text, allowing you to highlight or restyle specific words or
-/// phrases.
+/// The `primaryAttributes` are applied to the full string first.
+/// Each entry in `secondaryAttributes` is then applied to the first
+/// occurrence of each of its `stringRanges` within the text,
+/// allowing you to highlight or restyle specific words or phrases.
 ///
 /// - SeeAlso: ``StringAttributes``
 public struct AttributedStringConfig {
@@ -45,7 +44,7 @@ public struct AttributedStringConfig {
     /// substrings they should be applied to.
     ///
     /// Each `StringAttributes` instance targets one or more substrings
-    /// within the parent text. The attributes are applied to every
+    /// within the parent text. The attributes are applied to the first
     /// occurrence of each string range.
     public struct StringAttributes {
         /* MARK: Properties */

@@ -17,7 +17,7 @@ struct ExpiryPageView: View {
 
     init() {}
 
-    // MARK: - View
+    // MARK: - Body
 
     var body: some View {
         VStack {

@@ -95,8 +95,8 @@ public struct NavigationBarConfiguration: Equatable, Sendable {
         let appearance = UINavigationBarAppearance()
 
         switch showsDivider {
-        case true: appearance.configureWithOpaqueBackground()
         case false: appearance.configureWithTransparentBackground()
+        case true: appearance.configureWithOpaqueBackground()
         }
 
         appearance.backgroundColor = backgroundColor
@@ -155,6 +155,10 @@ public struct NavigationBarConfiguration: Equatable, Sendable {
 ///   ``NavigationBarConfiguration``
 @MainActor
 public enum NavigationBar {
+    // MARK: - Constants Accessors
+
+    private typealias Floats = FoundationConstants.CGFloats.NavigationBar
+
     // MARK: - Properties
 
     /// The appearance most recently applied through
@@ -171,7 +175,6 @@ public enum NavigationBar {
     /// If no navigation controller is present, or the smallest height
     /// is `0`, returns the default value.
     public static var height: CGFloat {
-        typealias Floats = FoundationConstants.CGFloats.NavigationBar
         @Dependency(\.uiApplication.presentedViewControllers) var viewControllers: [UIViewController]
 
         let minimumCurrentHeight = viewControllers
@@ -180,7 +183,10 @@ public enum NavigationBar {
             .sorted()
             .first ?? Floats.defaultHeight
 
-        guard minimumCurrentHeight > 0 else { return Floats.defaultHeight }
+        guard minimumCurrentHeight > 0 else {
+            return Floats.defaultHeight
+        }
+
         return min(
             minimumCurrentHeight,
             Floats.defaultHeight
@@ -197,7 +203,11 @@ public enum NavigationBar {
     /// - Warning: Use this method sparingly and with clear intent;
     ///   undefined behavior can occur.
     public static func forceRedraw() {
-        func toggleNavigationBarIsHidden(_ viewController: UIViewController?) {
+        @Dependency(\.uiApplication.presentedViewControllers) var presentedViewControllers: [UIViewController]
+
+        func toggleNavigationBarIsHidden(
+            _ viewController: UIViewController?
+        ) {
             let isNavigationBarHidden = viewController?.navigationController?.isNavigationBarHidden
             let isToolbarHidden = viewController?.navigationController?.isToolbarHidden
             let isNavigationItemTitleViewHidden = viewController?.navigationItem.titleView?.isHidden
@@ -218,7 +228,6 @@ public enum NavigationBar {
             }
         }
 
-        @Dependency(\.uiApplication.presentedViewControllers) var presentedViewControllers: [UIViewController]
         presentedViewControllers.forEach { toggleNavigationBarIsHidden($0) }
     }
 
@@ -234,12 +243,18 @@ public enum NavigationBar {
     public static func setAppearance(_ appearance: NavigationBarAppearance) {
         switch appearance {
         case let .custom(standardConfig, scrollEdgeConfig: scrollEdgeConfig):
-            setAppearance(standardConfig.uiNavigationBarAppearance, scrollEdgeAppearance: scrollEdgeConfig?.uiNavigationBarAppearance)
+            setAppearance(
+                standardConfig.uiNavigationBarAppearance,
+                scrollEdgeAppearance: scrollEdgeConfig?.uiNavigationBarAppearance
+            )
 
         case let .default(scrollEdgeConfig: scrollEdgeConfig):
             let appearance = UINavigationBarAppearance()
             appearance.configureWithDefaultBackground()
-            setAppearance(appearance, scrollEdgeAppearance: scrollEdgeConfig?.uiNavigationBarAppearance)
+            setAppearance(
+                appearance,
+                scrollEdgeAppearance: scrollEdgeConfig?.uiNavigationBarAppearance
+            )
 
         case let .themed(scrollEdgeConfig: scrollEdgeConfig, showsDivider: showsDivider):
             let standardConfig: NavigationBarConfiguration = .init(
@@ -248,17 +263,28 @@ public enum NavigationBar {
                 barButtonItemColor: .accent,
                 showsDivider: showsDivider
             )
-            setAppearance(standardConfig.uiNavigationBarAppearance, scrollEdgeAppearance: scrollEdgeConfig?.uiNavigationBarAppearance)
+
+            setAppearance(
+                standardConfig.uiNavigationBarAppearance,
+                scrollEdgeAppearance: scrollEdgeConfig?.uiNavigationBarAppearance
+            )
         }
 
         currentAppearance = appearance
     }
 
-    private static func setAppearance(_ standardAppearance: UINavigationBarAppearance, scrollEdgeAppearance: UINavigationBarAppearance?) {
+    // MARK: - Auxiliary
+
+    private static func setAppearance(
+        _ standardAppearance: UINavigationBarAppearance,
+        scrollEdgeAppearance: UINavigationBarAppearance?
+    ) {
         @Dependency(\.uiApplication.presentedViewControllers) var presentedViewControllers: [UIViewController]
 
         let barButtonItemColor = standardAppearance.titleTextAttributes[.strokeColor] as? UIColor
-        UIBarButtonItem.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = barButtonItemColor
+        UIBarButtonItem
+            .appearance(whenContainedInInstancesOf: [UINavigationBar.self])
+            .tintColor = barButtonItemColor
 
         UINavigationBar.appearance().compactAppearance = standardAppearance
         UINavigationBar.appearance().compactScrollEdgeAppearance = scrollEdgeAppearance ?? standardAppearance

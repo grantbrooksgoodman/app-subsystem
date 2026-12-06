@@ -31,8 +31,6 @@ import Foundation
 ///
 /// - SeeAlso: ``CoreKitDependency``
 public struct CoreKit: Sendable {
-    // MARK: - Properties
-
     /// Grand Central Dispatch helpers.
     public let gcd: GCD
 

@@ -14,7 +14,8 @@ private struct OnFirstAppearViewModifier: ViewModifier {
 
     private let action: () -> Void
 
-    @State private var didAppear = false
+    @State
+    private var didAppear = false
 
     // MARK: - Init
 
@@ -41,7 +42,9 @@ public extension View {
     /// trigger the action.
     ///
     /// - Parameter action: The closure to execute on first appear.
-    func onFirstAppear(_ action: @escaping (() -> Void)) -> some View {
+    func onFirstAppear(
+        _ action: @escaping (() -> Void)
+    ) -> some View {
         modifier(OnFirstAppearViewModifier(action))
     }
 }

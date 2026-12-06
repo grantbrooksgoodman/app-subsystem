@@ -614,7 +614,7 @@ Both streams finish when the shared value they belong to deallocates.
 
 ### Theming
 
-Appearance is driven by [`UITheme`](Sources/Modules/Theming/Models/UITheme.swift) values. Each theme defines a set of [`ColoredItem`](Sources/Modules/Theming/Models/UITheme+DataModels.swift) entries that map [`ColoredItemType`](Sources/Modules/Theming/Models/ColoredItemType.swift) cases to colors, along with a `UIUserInterfaceStyle` preference.
+Appearance is driven by [`UITheme`](Sources/Modules/Theming/Models/UITheme.swift) values. Each theme defines a set of [`ColoredItem`](Sources/Modules/Theming/Models/UITheme+DataModels.swift) entries that map [`ColoredItemType`](Sources/Modules/Theming/Models/ColoredItemType.swift) values to colors, along with a `UIUserInterfaceStyle` preference.
 
 #### Defining a Theme
 
@@ -651,7 +651,7 @@ Wrap view content in a [`ThemedView`](Sources/Modules/Theming/Views/Public/Theme
 var body: some View {
     ThemedView {
         Text("Hello")
-            .foregroundStyle(.titleText)
+            .foregroundStyle(Color.titleText)
     }
 }
 ```
@@ -691,7 +691,7 @@ enum StringKey: String, LocalizedStringKeyRepresentable {
 Use [`@Localized`](Sources/Modules/Localization/Models/Public/Localized.swift) to declare a string property whose value is resolved from a given source by key and language code:
 
 ```swift
-@Localized(key: .helloWorld, source: .app())
+@Localized(key: StringKey.helloWorld, source: .app())
 var greeting: String
 ```
 
@@ -773,7 +773,7 @@ let filePath = try await Localization.createPLIST(
 
 > **Note:** Non-letter characters are stripped before derivation. For example, `"Hello, world!"` produces the key `hello_world`.
 
-To apply processing to translated strings before they are written – such as capitalization rules, character stripping, or sentinel replacements – pass a [`ProcessingConfiguration`](Sources/Modules/Localization/Services/Public/Localization.swift). When a configuration is provided, operations are applied in order: capitalization, sentinel replacement, then character stripping. All translations are sanitized and trimmed of leading and trailing whitespace regardless of whether a processing configuration is provided.
+To apply processing to translated strings before they are written – such as capitalization rules, character stripping, or sentinel replacements – pass a [`ProcessingConfiguration`](Sources/Modules/Localization/Services/Public/Localization.swift). When a configuration is provided, operations are applied in order: capitalization, sentinel replacement, then character stripping. All translations are sanitized and trimmed of leading and trailing spaces and non-breaking spaces regardless of whether a processing configuration is provided.
 
 > **Note:** [`ProcessingConfiguration`](Sources/Modules/Localization/Services/Public/Localization.swift) requires at least one non-`nil` parameter. Passing `nil` for all three triggers a runtime assertion failure.
 
@@ -864,7 +864,7 @@ Use [`@Navigator`](Sources/Modules/Navigation/Models/Navigator.swift) to access 
 
 ### Persistence
 
-The [`@Persistent`](Sources/Modules/Foundation/Models/Public/Persistent.swift) property wrapper persists a `Codable` value across launches through a strongly typed [`PersistentStorageKey`](Sources/Modules/Foundation/Models/Public/Namespaces/PersistentStorageKey.swift). Values are encoded as binary property lists automatically, falling back to JSON when property list coding is not supported. Types that are natively supported by `UserDefaults` (such as `Bool`, `Int`, and `String`) are stored directly.
+The [`@Persistent`](Sources/Modules/Foundation/Models/Public/Persistent.swift) property wrapper persists a `Codable` value across launches through a strongly typed [`PersistentStorageKey`](Sources/Modules/Foundation/Models/Public/Namespaces/PersistentStorageKey.swift). Values are encoded as binary property lists automatically, falling back to JSON when property list coding is not supported. A value that is already stored natively in `UserDefaults` (such as a `Bool`, `Int`, or `String`) is read directly.
 
 #### Defining Keys
 
@@ -906,7 +906,7 @@ Small values are stored in `UserDefaults`. When the encoded representation of a 
 
 The persistence cache is registered as a [`CacheDomain`](Sources/Modules/Foundation/Models/Public/Namespaces/CacheDomain.swift), so clearing all cache domains also clears the persistence cache.
 
-> **Note:** Keys registered through the [`PermanentPersistentStorageKeyDelegate`](Sources/Modules/Foundation/Protocols/Public/Delegates/PermanentPersistentStorageKeyDelegate.swift) are protected from cache clearing, ensuring that critical values survive a full reset. Calling `reset(preserving:)` removes values from both `UserDefaults` and the Application Support directory, so filesystem-backed entries are cleaned up automatically.
+> **Note:** Keys registered through the [`PermanentPersistentStorageKeyDelegate`](Sources/Modules/Foundation/Protocols/Public/Delegates/PermanentPersistentStorageKeyDelegate.swift) are preserved by `reset(preserving:)` under its default strategy, ensuring that critical values survive a full reset. Calling `reset(preserving:)` removes values from both `UserDefaults` and the Application Support directory, so filesystem-backed entries are cleaned up automatically.
 
 ### Async Work Coalescing
 
@@ -927,7 +927,9 @@ AppSubsystem provides one coalescer actor, [`Coalescer`](Sources/Modules/Foundat
 ```swift
 // Throwing: callers share the result or the error.
 let profiles = Coalescer<UserID, Profile, Exception>()
-let profile = try await profiles(userID) { try await loadProfile(userID) }
+let profile = try await profiles(userID) { () async throws(Exception) -> Profile in
+    try await loadProfile(userID)
+}
 
 // Non-throwing: the operation cannot fail, so neither can the call.
 let counts = Coalescer<UserID, Int, Never>()
@@ -943,7 +945,9 @@ By default, callers wait for the in-flight operation to settle even when their o
 ```swift
 // nil when the calling task is cancelled; the operation continues
 // for any other coalesced callers.
-let profile = try await profiles.submitUnlessCancelled(userID) { try await loadProfile(userID) }
+let profile = try await profiles.submitUnlessCancelled(userID) { () async throws(Exception) -> Profile in
+    try await loadProfile(userID)
+}
 ```
 
 > **Note:** `replace` relies on cooperative cancellation. The cancelled operation must check `Task.isCancelled` or call cancellation-aware APIs to stop promptly. An operation that ignores cancellation keeps running; its result is discarded, but its side effects are not undone.
@@ -955,7 +959,9 @@ let profile = try await profiles.submitUnlessCancelled(userID) { try await loadP
 ```swift
 // Throwing: callers share the result or the error.
 let profile = SingleSlotCoalescer<Profile, Exception>()
-let current = try await profile { try await loadProfile() }
+let current = try await profile { () async throws(Exception) -> Profile in
+    try await loadProfile()
+}
 
 // Non-throwing: the operation cannot fail, so neither can the call.
 let count = SingleSlotCoalescer<Int, Never>()
@@ -1024,7 +1030,7 @@ An action that toggles a setting can present as an inline switch by passing `int
 
 ## Delegate Customization
 
-Default behavior can be replaced or extended by registering delegates on `AppSubsystem.delegates`. Delegates with sensible defaults are provided automatically. Optional delegates start as `nil` and can be registered at any time before or after initialization.
+Default behavior can be replaced or extended by registering delegates on `AppSubsystem.delegates`. Delegates with sensible defaults are provided automatically. Optional delegates start as `nil`. Delegates may be registered before or after calling `AppSubsystem.initialize`. Delegates that the subsystem reads during initialization – such as `loggerDomainSubscription` – should be registered beforehand so their values are available at setup time.
 
 ### Delegates with Defaults
 
@@ -1042,8 +1048,8 @@ Default behavior can be replaced or extended by registering delegates on `AppSub
 | `buildInfoOverlayDotIndicatorColor` | Custom color for the build-info overlay indicator dot. |
 | `devModeAppActions` | Additional actions in the Developer Mode menu. |
 | `exceptionMetadata` | Controls which errors are reportable and provides user-facing descriptions. |
-| `forcedUpdateModal` | Drives a forced-update flow with a redirect URL and publisher. |
-| `permanentPersistentStorageKeys` | Keys that are protected from cache clearing. |
+| `forcedUpdateModal` | Enables the forced-update flow and provides the install button's redirect URL. |
+| `permanentPersistentStorageKeys` | Keys that are preserved when persistent storage is reset. |
 
 Register delegates individually or in a single call:
 
@@ -1068,7 +1074,7 @@ AppSubsystem is an opinionated framework. Adopting it means adopting its convent
 
 - **Actions over callbacks.** Rather than passing closures between components, the framework favors dispatching actions. This keeps data flow visible, testable, and easy to follow.
 
-- **Constants by extension.** [`AppConstants`](Sources/Modules/Foundation/Constants/AppConstants.swift) provides empty inner enums (`CGFloats`, `Colors`, `Strings`, and others) that apps extend with domain-scoped values. This keeps constants discoverable through autocompletion and prevents naming collisions.
+- **Constants by extension.** [`AppConstants`](Sources/Modules/Foundation/Constants/AppConstants.swift) provides empty inner enums (`CGFloats`, `Colors`, and `Strings`) that apps extend with domain-scoped values. This keeps constants discoverable through autocompletion and prevents naming collisions.
 
 - **Scene-based window management.** [`RootWindowScene`](Sources/Modules/Foundation/Views/Internal/Root/RootWindowScene.swift) owns the window hierarchy. It creates the main content window, an overlay window for toasts and the build-info overlay, and a status-bar window. Apps should not create their own `UIWindow` instances.
 

@@ -140,7 +140,10 @@ public extension HeaderView {
         @MainActor
         public init(
             _ string: String,
-            font: Font = .system(size: 17, weight: .semibold),
+            font: Font = .system(
+                size: 17,
+                weight: .semibold
+            ),
             foregroundColor: Color = .titleText
         ) {
             self.string = string

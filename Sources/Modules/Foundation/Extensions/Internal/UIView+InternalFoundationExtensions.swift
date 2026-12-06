@@ -65,7 +65,9 @@ extension UIView {
         let overlayViews = subviews(for: "OVERLAY_VIEW")
         let activityIndicatorViews = subviews(for: "OVERLAY_VIEW_ACTIVITY_INDICATOR")
 
-        guard animated else { return removeViews() }
+        guard animated else {
+            return removeViews()
+        }
 
         UIView.animate(withDuration: 0.2) {
             overlayViews.forEach { $0.alpha = 0 }

@@ -16,7 +16,7 @@ import Foundation
 /// code:
 ///
 /// ```swift
-/// @Localized(key: .helloWorld, source: .app())
+/// @Localized(key: StringKey.helloWorld, source: .app())
 /// var greeting: String
 /// ```
 ///

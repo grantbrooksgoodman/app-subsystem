@@ -21,12 +21,12 @@ import ComponentKit
 ///
 /// ```swift
 /// NavigationWindow(
-///     toolbarTitle: .init("Settings"),
 ///     toolbarItems: [
 ///         .init(placement: .topBarTrailing) {
 ///             Button("Done") { dismiss() }
 ///         },
-///     ]
+///     ],
+///     toolbarTitle: .init("Settings")
 /// ) {
 ///     SettingsContentView()
 /// }
@@ -44,8 +44,8 @@ public struct NavigationWindow: View {
     private let displayMode: NavigationBarItem.TitleDisplayMode
     private let isBackButtonHidden: Bool
     private let toolbarBackgroundColor: Color?
-    private let toolbarTitle: Toolbar.TitleConfiguration?
     private let toolbarItems: [Toolbar.Item]?
+    private let toolbarTitle: Toolbar.TitleConfiguration?
 
     // MARK: - Init
 
@@ -78,7 +78,7 @@ public struct NavigationWindow: View {
         self.content = content
     }
 
-    // MARK: - View
+    // MARK: - Body
 
     public var body: some View {
         NavigationView {
@@ -99,9 +99,14 @@ public struct NavigationWindow: View {
                 }
         }
         .accentColor(Color.accent)
-        .ifLet(toolbarBackgroundColor) { navigationView, toolbarBackgroundColor in
+        .ifLet(
+            toolbarBackgroundColor
+        ) { navigationView, toolbarBackgroundColor in
             navigationView
-                .toolbarBackground(toolbarBackgroundColor, for: .navigationBar)
+                .toolbarBackground(
+                    toolbarBackgroundColor,
+                    for: .navigationBar
+                )
         }
         .if(isBackButtonHidden) {
             $0
@@ -141,7 +146,7 @@ public extension NavigationWindow {
             self.items = items
         }
 
-        // MARK: - View
+        // MARK: - Body
 
         @ToolbarContentBuilder
         public var body: some ToolbarContent {

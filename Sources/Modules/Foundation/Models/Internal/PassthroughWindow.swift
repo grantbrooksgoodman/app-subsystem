@@ -18,7 +18,10 @@ final class PassthroughWindow: UIWindow {
             _ point: CGPoint,
             from view: UIView
         ) -> UIView? {
-            let convertedPoint = convert(point, to: view)
+            let convertedPoint = convert(
+                point,
+                to: view
+            )
 
             guard view.alpha > 0,
                   view.bounds.contains(convertedPoint),
@@ -29,12 +32,22 @@ final class PassthroughWindow: UIWindow {
                 .subviews
                 .reversed()
                 .reduce(UIView?.none) { result, view in
-                    result ?? _hitTest(point, from: view)
+                    result ?? _hitTest(
+                        point,
+                        from: view
+                    )
                 } ?? view
         }
 
-        guard let hitView = super.hitTest(point, with: event),
-              _hitTest(point, from: hitView) != rootViewController?.view else { return nil }
+        guard let hitView = super.hitTest(
+            point,
+            with: event
+        ),
+            _hitTest(
+                point,
+                from: hitView
+            ) != rootViewController?.view else { return nil }
+
         return hitView
     }
 }

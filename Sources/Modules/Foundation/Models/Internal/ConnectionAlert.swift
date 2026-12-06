@@ -17,7 +17,6 @@ enum ConnectionAlert {
     // MARK: - Present
 
     static func present() async {
-        @Dependency(\.build) var build: Build
         @Dependency(\.uiApplication) var uiApplication: UIApplication
 
         var actions: [AKAction] = [.cancelAction(title: "OK")]
@@ -43,13 +42,21 @@ enum ConnectionAlert {
 
     private static func massageRedirectionKey(_ string: String) -> String {
         var lowercasedString = string.lowercased().ciphered(by: 12)
-        lowercasedString = lowercasedString.replacingOccurrences(of: "g", with: "-")
-        lowercasedString = lowercasedString.replacingOccurrences(of: "n", with: ":")
+        lowercasedString = lowercasedString.replacingOccurrences(
+            of: "g",
+            with: "-"
+        )
+
+        lowercasedString = lowercasedString.replacingOccurrences(
+            of: "n",
+            with: ":"
+        )
 
         var capitalizedCharacters = [String]()
         for (index, character) in lowercasedString.components.enumerated() {
-            let finalCharacter = (index == 0 || index == 4) ? character.uppercased() : character
-            capitalizedCharacters.append(finalCharacter)
+            capitalizedCharacters.append(
+                (index == 0 || index == 4) ? character.uppercased() : character
+            )
         }
 
         return capitalizedCharacters.joined()

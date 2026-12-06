@@ -28,14 +28,17 @@ public extension UIViewController {
 
     /// Returns all ancestor view controllers matching the given
     /// type.
-    func ancestors<T>(type: T.Type? = nil) -> [T] {
-        let rootParent = parent
-        return sequence(first: rootParent) { $0?.parent }.compactMap { $0 as? T }
+    func ancestors<T>(
+        type: T.Type? = nil
+    ) -> [T] {
+        sequence(first: parent) { $0?.parent }.compactMap { $0 as? T }
     }
 
     /// Returns all descendant view controllers matching the given
     /// type.
-    func descendants<T>(type: T.Type? = nil) -> [T] {
+    func descendants<T>(
+        type: T.Type? = nil
+    ) -> [T] {
         children.compactMap { child in
             var result = (child as? T).map { [$0] } ?? []
             result += child.descendants(type: type)

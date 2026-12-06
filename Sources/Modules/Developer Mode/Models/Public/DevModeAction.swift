@@ -194,7 +194,10 @@ public struct DevModeAction: Equatable, Sendable {
     ///
     /// - Returns: `true` if the actions are presented identically;
     ///   otherwise, `false`.
-    public static func == (left: DevModeAction, right: DevModeAction) -> Bool {
+    public static func == (
+        left: DevModeAction,
+        right: DevModeAction
+    ) -> Bool {
         guard left.metadata(isEqual: right),
               left.interaction == right.interaction,
               left.iconConfiguration == right.iconConfiguration else { return false }
@@ -226,7 +229,9 @@ public struct DevModeAction: Equatable, Sendable {
     ///   flag to compare against.
     ///
     /// - Returns: `true` if the metadata matches; otherwise, `false`.
-    public func metadata(isEqual data: (title: String, isDestructive: Bool)) -> Bool {
+    public func metadata(
+        isEqual data: (title: String, isDestructive: Bool)
+    ) -> Bool {
         guard title == data.title,
               isDestructive == data.isDestructive else { return false }
         return true

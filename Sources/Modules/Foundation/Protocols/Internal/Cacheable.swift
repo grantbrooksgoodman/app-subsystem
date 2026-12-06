@@ -17,6 +17,9 @@ protocol Cacheable {
 
     func clear()
     func removeObject(forKey key: CacheKey)
-    func set(_ value: Any, forKey key: CacheKey)
+    func set(
+        _ value: Any,
+        forKey key: CacheKey
+    )
     func value(forKey key: CacheKey) -> Any?
 }

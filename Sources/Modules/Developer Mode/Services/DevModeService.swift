@@ -130,8 +130,10 @@ public enum DevModeService {
     /// Inserts an action immediately after an existing action.
     ///
     /// The position is determined by matching the metadata of
-    /// `precedingAction`. If no match is found, the action is not
-    /// inserted.
+    /// `precedingAction`. If an action with matching metadata already
+    /// exists, it is removed before the insertion. If no match is
+    /// found for `precedingAction`, or if `precedingAction` matches
+    /// the metadata of `action` itself, the list is left unchanged.
     ///
     /// - Parameters:
     ///   - action: The action to insert.
@@ -141,12 +143,18 @@ public enum DevModeService {
         after precedingAction: DevModeAction
     ) {
         runtimeActions.projectedValue.withValue {
-            guard let index = $0.firstIndex(where: {
+            var actions = $0
+            actions.removeAll(where: { $0.metadata(isEqual: action) })
+            guard let index = actions.firstIndex(where: {
                 $0.metadata(isEqual: precedingAction)
             }) else { return }
 
-            $0.removeAll(where: { $0.metadata(isEqual: action) })
-            $0.insert(action, at: min(index + 1, $0.count))
+            actions.insert(
+                action,
+                at: index + 1
+            )
+
+            $0 = actions
         }
     }
 
@@ -169,7 +177,45 @@ public enum DevModeService {
                   index <= $0.count else { return }
 
             $0.removeAll(where: { $0.metadata(isEqual: action) })
-            $0.insert(action, at: min(index, $0.count))
+            $0.insert(
+                action,
+                at: min(
+                    index,
+                    $0.count
+                )
+            )
+        }
+    }
+
+    /// Inserts an action immediately before an existing action.
+    ///
+    /// The position is determined by matching the metadata of
+    /// `succeedingAction`. If an action with matching metadata
+    /// already exists, it is removed before the insertion. If no
+    /// match is found for `succeedingAction`, or if
+    /// `succeedingAction` matches the metadata of `action` itself,
+    /// the list is left unchanged.
+    ///
+    /// - Parameters:
+    ///   - action: The action to insert.
+    ///   - succeedingAction: The action before which to insert.
+    public static func insertAction(
+        _ action: DevModeAction,
+        before succeedingAction: DevModeAction
+    ) {
+        runtimeActions.projectedValue.withValue {
+            var actions = $0
+            actions.removeAll(where: { $0.metadata(isEqual: action) })
+            guard let index = actions.firstIndex(where: {
+                $0.metadata(isEqual: succeedingAction)
+            }) else { return }
+
+            actions.insert(
+                action,
+                at: index
+            )
+
+            $0 = actions
         }
     }
 
@@ -184,29 +230,11 @@ public enum DevModeService {
         _ actions: [DevModeAction],
         at index: Int
     ) {
-        actions.reversed().forEach { insertAction($0, at: index) }
-    }
-
-    /// Inserts an action immediately before an existing action.
-    ///
-    /// The position is determined by matching the metadata of
-    /// `succeedingAction`. If no match is found, the action is not
-    /// inserted.
-    ///
-    /// - Parameters:
-    ///   - action: The action to insert.
-    ///   - succeedingAction: The action before which to insert.
-    public static func insertAction(
-        _ action: DevModeAction,
-        before succeedingAction: DevModeAction
-    ) {
-        runtimeActions.projectedValue.withValue {
-            guard let index = $0.firstIndex(where: {
-                $0.metadata(isEqual: succeedingAction)
-            }) else { return }
-
-            $0.removeAll(where: { $0.metadata(isEqual: action) })
-            $0.insert(action, at: min(index, $0.count))
+        actions.reversed().forEach {
+            insertAction(
+                $0,
+                at: index
+            )
         }
     }
 
@@ -281,7 +309,9 @@ public enum DevModeService {
     /// asynchronous work completes – so that the menu's titles and
     /// switch states reflect the latest values.
     public static func refreshMenu() {
-        SharedEvent(\.devModeMenuRefreshRequested).wrappedValue.send()
+        SharedEvent(\.devModeMenuRefreshRequested)
+            .wrappedValue
+            .send()
     }
 
     // MARK: - Toggling
@@ -328,7 +358,10 @@ public enum DevModeService {
                     title: "Enable Developer Mode",
                     message: "The password entered was not correct. Please try again.",
                     actions: [
-                        .init("Try Again", style: .preferred) { promptToToggle() },
+                        .init(
+                            "Try Again",
+                            style: .preferred
+                        ) { promptToToggle() },
                         .cancelAction(title: "Cancel"),
                     ]
                 ).present(translating: [])

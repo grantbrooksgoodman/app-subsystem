@@ -40,10 +40,11 @@ import Foundation
 /// ## Diagnostics
 ///
 /// Pass `logsAccess: true` at initialization to emit a log entry for
-/// every read, write, and removal. These entries are recorded by the
-/// ``Logger`` under the `.caches` domain.
+/// every read that returns a value and for every write and removal.
+/// These entries are recorded by the ``Logger`` under the `.caches`
+/// domain.
 ///
-/// - SeeAlso: ``Cacheable``, ``CacheDomain``
+/// - SeeAlso: ``CacheDomain``
 @propertyWrapper
 public struct Cached<KeyType: RawRepresentable & CaseIterable, ObjectType> where KeyType.RawValue: StringProtocol {
     // MARK: - Types
@@ -66,7 +67,8 @@ public struct Cached<KeyType: RawRepresentable & CaseIterable, ObjectType> where
     /// - Parameters:
     ///   - key: The cache key that identifies this entry.
     ///   - logsAccess: A Boolean value that enables diagnostic logging
-    ///     for every cache access. The default is `false`.
+    ///     for every read that returns a value and for every write
+    ///     and removal. The default is `false`.
     public init(
         _ key: KeyType,
         logsAccess: Bool = false
@@ -84,25 +86,41 @@ public struct Cached<KeyType: RawRepresentable & CaseIterable, ObjectType> where
     public var wrappedValue: ObjectType? {
         get {
             guard let value = value(forKey: key) as? ObjectType else { return nil }
-            log(.getValue, key: key)
+            log(
+                .getValue,
+                key: key
+            )
+
             return value
         }
 
         set {
             guard let newValue else {
                 removeObject(forKey: key)
-                log(.removeValue, key: key)
-                return
+                return log(
+                    .removeValue,
+                    key: key
+                )
             }
 
-            set(newValue, forKey: key)
-            log(.setValue, key: key)
+            set(
+                newValue,
+                forKey: key
+            )
+
+            log(
+                .setValue,
+                key: key
+            )
         }
     }
 
     // MARK: - Logging
 
-    private func log(_ type: LoggingActionType, key: KeyType) {
+    private func log(
+        _ type: LoggingActionType,
+        key: KeyType
+    ) {
         guard logsAccess else { return }
         Logger.log(
             "\(type.rawValue) cached value for key \"\(key.rawValue)\".",
@@ -147,20 +165,20 @@ extension Cached: Cacheable {
 
         if newValue != oldValue {
             switch newValue {
-            case true:
+            case false:
                 Logger.log(
                     .init(
-                        "Memory ceiling reached; caching disabled until footprint is less than 1/3 of total RAM.",
+                        "Memory footprint sufficiently low; caching re-enabled.",
                         userInfo: ["MemoryFootprintMB": currentMemoryUsage],
                         metadata: .init(sender: AppSubsystem.self)
                     ),
                     domain: .caches
                 )
 
-            case false:
+            case true:
                 Logger.log(
                     .init(
-                        "Memory footprint sufficiently low; caching re-enabled.",
+                        "Memory ceiling reached; caching disabled until footprint is less than 1/3 of total RAM.",
                         userInfo: ["MemoryFootprintMB": currentMemoryUsage],
                         metadata: .init(sender: AppSubsystem.self)
                     ),
@@ -189,7 +207,10 @@ extension Cached: Cacheable {
     ) {
         guard let keyString = key.rawValue as? NSString,
               canCacheNewValue else { return }
-        Cache.value.setObject(value as AnyObject, forKey: keyString)
+        Cache.value.setObject(
+            value as AnyObject,
+            forKey: keyString
+        )
     }
 
     func value(forKey key: KeyType) -> Any? {

@@ -15,9 +15,9 @@ extension FoundationConstants.CGFloats {
         static let imageMaxWidthDivisor: CGFloat = 3
         static let navigationBarHeightIncrement: CGFloat = 20
         static let toolbarButtonHeight: CGFloat = 30
-        static let toolbarButtonWidth: CGFloat = 30
         static let toolbarButtonLabelHorizontalPadding: CGFloat = 8
         static let toolbarButtonLabelMinimumScaleFactor: CGFloat = 0.5
+        static let toolbarButtonWidth: CGFloat = 30
     }
 }
 

@@ -11,21 +11,28 @@ import Foundation
 public extension Array {
     /// Convenience method eliminating the need to guard against out of bounds errors.
     func itemAt(_ index: Int) -> Element? {
-        guard index > -1, count > index else { return nil }
+        guard index > -1,
+              count > index else { return nil }
         return self[index]
     }
 }
 
 public extension [Exception] {
-    // MARK: - Properties
-
     /// Returns a single ``Exception`` by appending each as
     /// an underlying ``Exception`` to the final item in the array.
     var compiledException: Exception? {
         guard !isEmpty else { return nil }
         var finalException = last!
-        guard count > 1 else { return finalException }
-        Array(reversed()[1 ... count - 1]).unique.forEach { finalException = finalException.appending(underlyingException: $0) }
+        guard count > 1 else {
+            return finalException
+        }
+
+        Array(reversed()[1 ... count - 1])
+            .unique
+            .forEach {
+                finalException = finalException.appending(underlyingException: $0)
+            }
+
         return finalException
     }
 
@@ -62,17 +69,17 @@ public extension [String] {
 
     // MARK: - Methods
 
+    /// Returns `true` if the array contains every string in the
+    /// given array.
+    func containsAllStrings(in array: [String]) -> Bool {
+        array.allSatisfy(contains)
+    }
+
     /// Returns `true` if the array contains at least one string
     /// from the given array.
     func containsAnyString(in array: [String]) -> Bool {
         let lookup = Set(self)
         return array.contains(where: { lookup.contains($0) })
-    }
-
-    /// Returns `true` if the array contains every string in the
-    /// given array.
-    func containsAllStrings(in array: [String]) -> Bool {
-        array.allSatisfy(contains)
     }
 
     /// Returns the number of elements equal to the given string.

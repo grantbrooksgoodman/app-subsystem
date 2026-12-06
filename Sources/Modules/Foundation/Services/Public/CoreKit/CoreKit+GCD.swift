@@ -34,9 +34,7 @@ public extension CoreKit {
         ///
         /// - Parameter effect: The closure to execute on the main
         ///   thread.
-        public func syncOnMain(
-            do effect: @escaping @Sendable () -> Void
-        ) {
+        public func syncOnMain(do effect: @escaping @Sendable () -> Void) {
             guard Thread.isMainThread else {
                 return mainQueue.sync { effect() }
             }

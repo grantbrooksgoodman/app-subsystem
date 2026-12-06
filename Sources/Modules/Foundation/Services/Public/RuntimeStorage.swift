@@ -107,10 +107,13 @@ public extension RuntimeStorage {
         getLanguageCodeDictionary()
     }
 
-    // MARK: - Functions
+    // MARK: - Computed Property Getters
 
     private static func getLanguageCode() -> String {
-        guard let overridden = retrieve(.overriddenLanguageCode) as? String else { return retrieve(.languageCode) as? String ?? Locale.systemLanguageCode }
+        guard let overridden = retrieve(.overriddenLanguageCode) as? String else {
+            return retrieve(.languageCode) as? String ?? Locale.systemLanguageCode
+        }
+
         return overridden
     }
 

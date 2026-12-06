@@ -14,10 +14,13 @@ public extension Error {
     var staticIdentifier: String {
         let nsError = self as NSError
         var underlyingIDs = ["[\(nsError.domain):\(nsError.code)]"]
-        underlyingIDs.append(contentsOf: nsError.underlyingErrors.reduce(into: [String]()) { partialResult, error in
-            let underlyingNSError = error as NSError
-            partialResult.append("[\(underlyingNSError.domain):\(underlyingNSError.code)]")
-        })
+        underlyingIDs.append(contentsOf: nsError
+            .underlyingErrors
+            .reduce(into: [String]()) { partialResult, error in
+                let underlyingNSError = error as NSError
+                partialResult.append("[\(underlyingNSError.domain):\(underlyingNSError.code)]")
+            })
+
         return underlyingIDs.joined(separator: "+")
     }
 }

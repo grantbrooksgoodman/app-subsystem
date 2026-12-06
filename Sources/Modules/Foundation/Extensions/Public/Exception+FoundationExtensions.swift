@@ -37,8 +37,12 @@ extension Exception: AlertKit.Errorable {
 }
 
 extension Exception: CustomNSError {
+    // MARK: - Properties
+
     /// The error domain for all exceptions.
     public static let errorDomain = "exception"
+
+    // MARK: - Computed Properties
 
     /// The error code. Always `0`.
     public var errorCode: Int {
@@ -59,6 +63,8 @@ extension Exception: LocalizedError {
 }
 
 public extension Exception {
+    // MARK: - Init
+
     /// Creates an exception from an optional error, using a generic
     /// descriptor when the error is `nil`.
     init(
@@ -76,6 +82,8 @@ public extension Exception {
         )
     }
 
+    // MARK: - Methods
+
     /// Returns a non-reportable exception indicating the operation
     /// was abandoned because the calling task was cancelled.
     ///
@@ -92,7 +100,9 @@ public extension Exception {
 
     /// Returns a non-reportable exception indicating the internet
     /// connection is offline.
-    static func internetConnectionOffline(metadata: ExceptionMetadata) -> Exception {
+    static func internetConnectionOffline(
+        metadata: ExceptionMetadata
+    ) -> Exception {
         .init(
             "Internet connection is offline.",
             isReportable: false,

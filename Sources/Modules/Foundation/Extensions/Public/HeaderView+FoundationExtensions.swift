@@ -11,6 +11,13 @@ import SwiftUI
 
 @MainActor
 public extension HeaderView.PeripheralButtonType {
+    // MARK: - Constants Accessors
+
+    private typealias Floats = FoundationConstants.CGFloats.HeaderView
+    private typealias Strings = FoundationConstants.Strings.HeaderView
+
+    // MARK: - Methods
+
     /// Returns a back-arrow image button.
     static func backButton(
         foregroundColor: Color = .accent,
@@ -21,10 +28,10 @@ public extension HeaderView.PeripheralButtonType {
             .init(
                 image: .init(
                     foregroundColor: foregroundColor,
-                    image: .init(systemName: FoundationConstants.Strings.HeaderView.backButtonImageSystemName),
+                    image: .init(systemName: Strings.backButtonImageSystemName),
                     size: .init(
-                        width: FoundationConstants.CGFloats.HeaderView.backButtonImageSizeWidth,
-                        height: FoundationConstants.CGFloats.HeaderView.backButtonImageSizeHeight
+                        width: Floats.backButtonImageSizeWidth,
+                        height: Floats.backButtonImageSizeHeight
                     ),
                     weight: .medium
                 ),

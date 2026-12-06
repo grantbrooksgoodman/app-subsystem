@@ -81,7 +81,10 @@ public extension ListRowView {
 
         // MARK: - Equatable Conformance
 
-        public static func == (left: Configuration, right: Configuration) -> Bool {
+        public static func == (
+            left: Configuration,
+            right: Configuration
+        ) -> Bool {
             let sameCornerRadius = left.cornerRadius == right.cornerRadius
             let sameFooterText = left.footerText == right.footerText
             let sameHeaderText = left.headerText == right.headerText
@@ -173,20 +176,23 @@ public extension ListRowView {
 
         // MARK: - Equatable Conformance
 
-        public static func == (left: Interaction, right: Interaction) -> Bool {
+        public static func == (
+            left: Interaction,
+            right: Interaction
+        ) -> Bool {
             switch (left, right) {
             case let (.button(leftID, leftShowsChevron, _), .button(rightID, rightShowsChevron, _)):
                 guard leftID == rightID,
                       leftShowsChevron == rightShowsChevron else { return false }
                 return true
 
+            case let (.destination(leftID, _), .destination(rightID, _)):
+                return leftID == rightID
+
             case let (.switch(leftID, leftIsToggled), .switch(rightID, rightIsToggled)):
                 guard leftID == rightID,
                       leftIsToggled.wrappedValue == rightIsToggled.wrappedValue else { return false }
                 return true
-
-            case let (.destination(leftID, _), .destination(rightID, _)):
-                return leftID == rightID
 
             default: return false
             }

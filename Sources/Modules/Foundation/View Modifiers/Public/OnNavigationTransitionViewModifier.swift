@@ -86,7 +86,9 @@ private struct TransitionDurationReader: UIViewControllerRepresentable {
 
     // MARK: - Make UIViewController
 
-    func makeUIViewController(context: Context) -> TransitionTrackingViewController {
+    func makeUIViewController(
+        context: Context
+    ) -> TransitionTrackingViewController {
         .init(
             onViewDidAppear: onViewDidAppear,
             onViewDidDisappear: onViewDidDisappear,
@@ -128,21 +130,6 @@ private final class TransitionTrackingViewController: UIViewController {
 
     // MARK: - Appearance
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-
-        guard let transitionCoordinator else {
-            onViewWillAppear?(.zero)
-            return
-        }
-
-        transitionCoordinator.animate(alongsideTransition: nil) { _ in
-            self.onViewWillAppear?(.seconds(
-                transitionCoordinator.transitionDuration
-            ))
-        }
-    }
-
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
@@ -151,29 +138,33 @@ private final class TransitionTrackingViewController: UIViewController {
             return
         }
 
-        transitionCoordinator.animate(alongsideTransition: nil) { _ in
+        transitionCoordinator.animate(
+            alongsideTransition: nil
+        ) { _ in
             self.onViewDidAppear?(.seconds(
                 transitionCoordinator.transitionDuration
             ))
         }
     }
 
-    // MARK: - Disappearance
-
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
 
         guard let transitionCoordinator else {
-            onViewWillDisappear?(.zero)
+            onViewWillAppear?(.zero)
             return
         }
 
-        transitionCoordinator.animate(alongsideTransition: nil) { _ in
-            self.onViewWillDisappear?(.seconds(
+        transitionCoordinator.animate(
+            alongsideTransition: nil
+        ) { _ in
+            self.onViewWillAppear?(.seconds(
                 transitionCoordinator.transitionDuration
             ))
         }
     }
+
+    // MARK: - Disappearance
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
@@ -183,8 +174,27 @@ private final class TransitionTrackingViewController: UIViewController {
             return
         }
 
-        transitionCoordinator.animate(alongsideTransition: nil) { _ in
+        transitionCoordinator.animate(
+            alongsideTransition: nil
+        ) { _ in
             self.onViewDidDisappear?(.seconds(
+                transitionCoordinator.transitionDuration
+            ))
+        }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+
+        guard let transitionCoordinator else {
+            onViewWillDisappear?(.zero)
+            return
+        }
+
+        transitionCoordinator.animate(
+            alongsideTransition: nil
+        ) { _ in
+            self.onViewWillDisappear?(.seconds(
                 transitionCoordinator.transitionDuration
             ))
         }

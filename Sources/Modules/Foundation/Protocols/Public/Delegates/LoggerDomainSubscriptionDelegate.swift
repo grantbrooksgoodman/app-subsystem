@@ -45,9 +45,12 @@ public extension AppSubsystem.Delegates {
 
         /// The domains the logger subscribes to at launch.
         ///
-        /// Only messages logged to a subscribed domain produce
-        /// output. Domains not in this list are silently ignored
-        /// unless subscribed to later at runtime.
+        /// Only messages logged to a subscribed domain appear in
+        /// the console. Messages logged to a domain that is not
+        /// in this list are omitted from the console unless you
+        /// subscribe to the domain later at runtime. Subscription
+        /// does not determine whether a message is written to the
+        /// session record.
         var subscribedDomains: [LoggerDomain] { get }
     }
 

@@ -98,13 +98,13 @@ private struct HeaderViewModifier: ViewModifier {
         popGestureAction: (() -> Void)?,
         embedsInNavigationWindow: Bool,
         usesInlineDisplayMode: Bool,
-        usesV26Attributes: Bool
+        usesGlassAttributes: Bool
     ) {
         self.leftItem = leftItem
         self.centerItem = centerItem
         self.rightItem = rightItem
         // TODO: I don't think we need to do this anymore.
-        self.attributes = usesV26Attributes ? .init(
+        self.attributes = usesGlassAttributes ? .init(
             appearance: attributes.appearance.backgroundColor == .navigationBarBackground ||
                 attributes.appearance == .themed ?
                 .custom(backgroundColor: .clear) :
@@ -328,8 +328,9 @@ public extension View {
     ///     – instead of nesting a second one. The default is `true`.
     ///   - usesInlineDisplayMode: Whether to use an inline
     ///     navigation bar. The default is `true`.
-    ///   - usesV26Attributes: Whether to adapt the attributes for
-    ///     iOS 26. The default is `true`.
+    ///   - usesGlassAttributes: Whether to adapt the attributes for
+    ///     Liquid Glass, clearing a themed or default bar background
+    ///     and hiding the divider. The default is `true`.
     func header(
         leftItem: HeaderView.PeripheralButtonType? = nil,
         _ centerItem: HeaderView.CenterItemType? = nil,
@@ -338,7 +339,7 @@ public extension View {
         popGestureAction: (() -> Void)? = nil,
         embedsInNavigationWindow: Bool = true,
         usesInlineDisplayMode: Bool = true,
-        usesV26Attributes: Bool = true
+        usesGlassAttributes: Bool = true
     ) -> some View {
         modifier(
             HeaderViewModifier(
@@ -349,7 +350,7 @@ public extension View {
                 popGestureAction: popGestureAction,
                 embedsInNavigationWindow: embedsInNavigationWindow,
                 usesInlineDisplayMode: usesInlineDisplayMode,
-                usesV26Attributes: usesV26Attributes
+                usesGlassAttributes: usesGlassAttributes
             )
         )
     }

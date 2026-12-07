@@ -219,7 +219,7 @@ The `Info.plist` must include all the keys shown below. Scene configuration valu
     <string>$(TARGET_NAME)</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
-    <key>NSPhotoLibraryUsageDescription</key>
+    <key>NSPhotoLibraryAddUsageDescription</key>
     <string>Photo library access is requested to save images for Breadcrumbs capture.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
@@ -238,8 +238,8 @@ The `Info.plist` must include all the keys shown below. Scene configuration valu
             </array>
         </dict>
     </dict>
-    <key>UILaunchStoryboardName</key>
-    <string>LaunchScreen</string>
+    <key>UILaunchScreen</key>
+    <dict/>
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationLandscapeLeft</string>
@@ -257,7 +257,7 @@ The `Info.plist` must include all the keys shown below. Scene configuration valu
 
 #### 5. Add a Run Script Build Phase
 
-In the target's **Build Phases**, add a **Run Script** phase. Uncheck *Based on dependency analysis*:
+In the target's **Build Phases**, add a **Run Script** phase. Uncheck *Based on dependency analysis*, and add `$(SRCROOT)/$(INFOPLIST_FILE)` under **Output Files**:
 
 ```bash
 #!/bin/bash
@@ -286,6 +286,8 @@ fi
 ```
 
 This script automatically increments the build number and records the build date during each build. On the first build, it also records the initial compile date.
+
+> **Important:** The script rewrites `Info.plist` in place, so the phase must declare the file as an output. The build system then runs the script before it processes the property list. Without the declaration, a build can embed the values from the previous build – or, on the first build, the placeholder values.
 
 #### 6. Adjust Build Settings
 

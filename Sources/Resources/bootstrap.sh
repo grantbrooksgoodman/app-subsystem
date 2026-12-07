@@ -320,7 +320,7 @@ else
     <string>$(TARGET_NAME)</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
-    <key>NSPhotoLibraryUsageDescription</key>
+    <key>NSPhotoLibraryAddUsageDescription</key>
     <string>Photo library access is requested to save images for Breadcrumbs capture.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
@@ -339,8 +339,8 @@ else
             </array>
         </dict>
     </dict>
-    <key>UILaunchStoryboardName</key>
-    <string>LaunchScreen</string>
+    <key>UILaunchScreen</key>
+    <dict/>
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationLandscapeLeft</string>
@@ -776,16 +776,31 @@ else:
 # This build phase increments the build number and stamps the current
 # date into the Info.plist on every compile. On the very first build
 # it also records the initial compile date.
+#
+# The script rewrites the Info.plist in place, so the phase declares
+# the file as an output. The build system then runs the script before
+# it processes the property list, and each build embeds the values
+# that the script stamps.
 
 build_phase_name = "Stamp Build Date"
+build_phase_output_path = "$(SRCROOT)/$(INFOPLIST_FILE)"
 
-has_build_phase = any(
-    isinstance(build_phase, dict) and build_phase.get("name") == build_phase_name
-    for build_phase in build_phases
+existing_build_phase = next(
+    (
+        build_phase for build_phase in build_phases
+        if isinstance(build_phase, dict) and build_phase.get("name") == build_phase_name
+    ),
+    None,
 )
 
-if has_build_phase:
-    log_skipped("Run Script build phase (already exists)")
+if existing_build_phase is not None:
+    output_paths = existing_build_phase.setdefault("output-paths", [])
+
+    if build_phase_output_path in output_paths:
+        log_skipped("Run Script build phase (already exists)")
+    else:
+        output_paths.append(build_phase_output_path)
+        log_updated("Run Script build phase (declared Info.plist as an output)")
 else:
     shell_script_source = (
         "#!/bin/bash\n"
@@ -819,6 +834,7 @@ else:
     build_phases.append({
         "kind": "script",
         "name": build_phase_name,
+        "output-paths": [build_phase_output_path],
         "run-on-every-build": True,
         "shell": "/bin/bash",
         "script": shell_script_source.split("\n"),

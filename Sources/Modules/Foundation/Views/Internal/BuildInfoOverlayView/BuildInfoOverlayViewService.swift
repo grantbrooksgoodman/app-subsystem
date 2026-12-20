@@ -19,6 +19,7 @@ struct BuildInfoOverlayViewService {
     @Dependency(\.build) private var build: Build
     @Dependency(\.currentCalendar) private var calendar: Calendar
     @Dependency(\.reportDelegate) private var reportDelegate: ReportDelegate
+    @Dependency(\.resolvedPackages) private var resolvedPackages: [ResolvedPackage]
 
     // MARK: - Properties
 
@@ -125,6 +126,53 @@ struct BuildInfoOverlayViewService {
         ))
     }
 
+    private func packageVersionsButtonTapped() {
+        let entries = resolvedPackages.compactMap { package in
+            package.displayVersion.map {
+                (name: package.name, version: $0)
+            }
+        }
+
+        guard !entries.isEmpty else { return }
+
+        // Attributes apply to the first occurrence of each string,
+        // so each name is matched together with its line breaks.
+        presentInformationAlert(
+            message: entries
+                .map { "\($0.name)\n\($0.version)" }
+                .joined(separator: "\n\n"),
+            emphasizing: entries.enumerated().map { index, entry in
+                index == 0 ? "\(entry.name)\n" : "\n\n\(entry.name)\n"
+            },
+            leadingActions: []
+        )
+    }
+
+    private func presentInformationAlert(
+        message: String,
+        emphasizing stringRanges: [String],
+        leadingActions: [AKAction]
+    ) {
+        let alert = AKAlert(
+            message: message,
+            actions: leadingActions + [
+                .cancelAction(title: AlertKit.Constants.defaultActionTitle),
+            ]
+        )
+
+        alert.setMessageAttributes(.init(
+            [.font: UIFont.systemFont(ofSize: 13)],
+            secondaryAttributes: [
+                .init(
+                    [.font: UIFont.boldSystemFont(ofSize: 14)],
+                    stringRanges: stringRanges
+                ),
+            ]
+        ))
+
+        Task { await alert.present(translating: []) }
+    }
+
     private func viewBuildInformationButtonTapped() {
         let buildMilestoneString = "Build Milestone\n\(build.milestone.rawValue.capitalized)"
         let bundleVersionString = "Bundle Version\n\(build.bundleVersion) (\(String(build.buildNumber)))"
@@ -132,33 +180,30 @@ struct BuildInfoOverlayViewService {
         let revisionString = "Revision\n\(build.bundleRevision) (\(String(build.revisionBuildNumber)))"
         let skuString = "SKU\n\(build.buildSKU)"
 
-        let message = [
-            buildMilestoneString,
-            bundleVersionString,
-            projectIDString,
-            revisionString,
-            skuString,
-        ].joined(separator: "\n\n")
+        let packageVersionsAction: AKAction = .init("Package Versions") {
+            Task { @MainActor in
+                packageVersionsButtonTapped()
+            }
+        }
 
-        let alert = AKAlert(message: message)
-        alert.setMessageAttributes(.init(
-            [.font: UIFont.systemFont(ofSize: 13)],
-            secondaryAttributes: [
-                .init(
-                    [.font: UIFont.boldSystemFont(ofSize: 14)],
-                    stringRanges: [
-                        "Build Number",
-                        "Build Milestone",
-                        "Bundle Version",
-                        "Project ID",
-                        "Revision",
-                        "SKU",
-                    ]
-                ),
-            ]
-        ))
-
-        Task { await alert.present(translating: []) }
+        presentInformationAlert(
+            message: [
+                buildMilestoneString,
+                bundleVersionString,
+                projectIDString,
+                revisionString,
+                skuString,
+            ].joined(separator: "\n\n"),
+            emphasizing: [
+                "Build Number",
+                "Build Milestone",
+                "Bundle Version",
+                "Project ID",
+                "Revision",
+                "SKU",
+            ],
+            leadingActions: resolvedPackages.isEmpty ? [] : [packageVersionsAction]
+        )
     }
 }
 

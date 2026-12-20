@@ -55,6 +55,7 @@ AppSubsystem provides the core architecture that apps build on. It manages the b
     - [SingleSlotCoalescer](#singleslotcoalescer)
   - [Developer Tools](#developer-tools)
     - [Build-Info Overlay](#build-info-overlay)
+    - [Package Versions](#package-versions)
     - [Build Expiry](#build-expiry)
     - [Breadcrumb Capture](#breadcrumb-capture)
     - [Logger](#logger)
@@ -109,7 +110,7 @@ A setup script creates the required files in an existing Xcode project:
 |---|---|
 | `--target` | Path to the `.xcodeproj` bundle. When omitted, the script searches the current working directory for a `.xcodeproj` and infers the target name from its filename. |
 
-The script creates `AppDelegate.swift`, `ContentView.swift`, `SceneDelegate.swift`, `Info.plist`, and `LocalizedStrings.plist`. It also removes any existing `@main` entry point, adds the AppSubsystem package dependency, configures build settings (`ENABLE_USER_SCRIPT_SANDBOXING`, `GENERATE_INFOPLIST_FILE`, `INFOPLIST_FILE`, `SUPPORTED_PLATFORMS`, `TARGETED_DEVICE_FAMILY`), adds the Run Script build phase, excludes `Info.plist` from Copy Bundle Resources, and sets `OS_ACTIVITY_MODE = disable` in the scheme's environment variables automatically.
+The script creates `AppDelegate.swift`, `ContentView.swift`, `SceneDelegate.swift`, `Info.plist`, and `LocalizedStrings.plist`. It also removes any existing `@main` entry point, adds the AppSubsystem package dependency, configures build settings (`ENABLE_USER_SCRIPT_SANDBOXING`, `GENERATE_INFOPLIST_FILE`, `INFOPLIST_FILE`, `SUPPORTED_PLATFORMS`, `TARGETED_DEVICE_FAMILY`), adds the Run Script build phases, excludes `Info.plist` from Copy Bundle Resources, and sets `OS_ACTIVITY_MODE = disable` in the scheme's environment variables automatically.
 
 See [`bootstrap.sh`](Sources/Resources/bootstrap.sh) for details. To set things up manually instead, follow the steps below.
 
@@ -289,19 +290,45 @@ This script automatically increments the build number and records the build date
 
 > **Important:** The script rewrites `Info.plist` in place, so the phase must declare the file as an output. The build system then runs the script before it processes the property list. Without the declaration, a build can embed the values from the previous build – or, on the first build, the placeholder values.
 
-#### 6. Adjust Build Settings
+#### 6. (Optional) Embed Package Versions
+
+In the target's **Build Phases**, add a second **Run Script** phase. Uncheck *Based on dependency analysis*, and add `$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Package.resolved` under **Output Files**:
+
+```bash
+#!/bin/bash
+
+set -e
+RESOLVED="$PROJECT_FILE_PATH/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+RESOURCES="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+
+# Embed resolved package versions
+if [[ -f "$RESOLVED" ]]; then
+  mkdir -p "$RESOURCES"
+  cp -f "$RESOLVED" "$RESOURCES/Package.resolved"
+else
+  rm -f "$RESOURCES/Package.resolved"
+fi
+```
+
+This script copies the project's `Package.resolved` file into the app bundle during each build. AppSubsystem reads the embedded file to report the version of each package the project resolves – see [Package Versions](#package-versions).
+
+> **Note:** Without this phase, `resolvedPackages` is empty, and the build-info overlay does not offer the **Package Versions** button.
+
+> **Note:** If the project belongs to a workspace, Xcode writes `Package.resolved` to the workspace's `xcshareddata/swiftpm` directory instead. Set `RESOLVED` to that path.
+
+#### 7. Adjust Build Settings
 
 Set the following in the target's **Build Settings**:
 
 | Setting | Value | Purpose |
 |---|---|---|
-| `ENABLE_USER_SCRIPT_SANDBOXING` | `NO` | Allows the run-script phase to modify the property list. |
+| `ENABLE_USER_SCRIPT_SANDBOXING` | `NO` | Allows the run-script phases to modify the property list and to read `Package.resolved`. |
 | `GENERATE_INFOPLIST_FILE` | `NO` | Tells Xcode to use the custom `Info.plist` rather than generating one. |
 | `INFOPLIST_FILE` | `$(TARGET_NAME)/Info.plist` | Specifies the property list path for the build system – adjust the value if `Info.plist` is in a different location. |
 | `SUPPORTED_PLATFORMS` | `iphoneos iphonesimulator` | Restricts the target to iOS. |
 | `TARGETED_DEVICE_FAMILY` | `1,2` | Limits the target to iPhone and iPad. |
 
-#### 7. (Optional) Suppress System Log Output
+#### 8. (Optional) Suppress System Log Output
 
 Open the scheme editor (**Product → Scheme → Edit Scheme…**), select the **Run** action, and navigate to the **Arguments** tab. Under **Environment Variables**, add:
 
@@ -311,7 +338,7 @@ Open the scheme editor (**Product → Scheme → Edit Scheme…**), select the *
 
 This suppresses the default system logging that appears in the Xcode console at launch, keeping the console output focused on app-level messages from the AppSubsystem logger.
 
-#### 8. Run
+#### 9. Run
 
 Build and run. After completing these steps, AppSubsystem is fully active – theming, logging, localization, developer tools, and all supporting infrastructure.
 
@@ -323,7 +350,7 @@ AppSubsystem is composed of nine internal modules, each with a focused responsib
 
 | Module | Purpose |
 |---|---|
-| **Foundation** | Core infrastructure: build lifecycle ([`Build`](Sources/Modules/Foundation/Services/Public/Build.swift)), logging ([`Logger`](Sources/Modules/Foundation/Services/Public/Logger.swift)), caching ([`@Cached`](Sources/Modules/Foundation/Models/Public/Cache.swift), [`CacheDomain`](Sources/Modules/Foundation/Models/Public/Namespaces/CacheDomain.swift)), persistence ([`@Persistent`](Sources/Modules/Foundation/Models/Public/Persistent.swift), [`PersistentStorageKey`](Sources/Modules/Foundation/Models/Public/Namespaces/PersistentStorageKey.swift)), async work coalescing ([`Coalescer`](Sources/Modules/Foundation/Models/Public/Coalescers/Coalescer.swift), [`SingleSlotCoalescer`](Sources/Modules/Foundation/Models/Public/Coalescers/SingleSlotCoalescer.swift)), various property wrappers, [`AppConstants`](Sources/Modules/Foundation/Constants/AppConstants.swift), [`CoreKit`](Sources/Modules/Foundation/Services/Public/CoreKit/CoreKit.swift), UI components, view modifiers, and extensions. |
+| **Foundation** | Core infrastructure: build lifecycle ([`Build`](Sources/Modules/Foundation/Services/Public/Build.swift)), resolved package versions ([`ResolvedPackage`](Sources/Modules/Foundation/Models/Public/ResolvedPackage.swift)), logging ([`Logger`](Sources/Modules/Foundation/Services/Public/Logger.swift)), caching ([`@Cached`](Sources/Modules/Foundation/Models/Public/Cache.swift), [`CacheDomain`](Sources/Modules/Foundation/Models/Public/Namespaces/CacheDomain.swift)), persistence ([`@Persistent`](Sources/Modules/Foundation/Models/Public/Persistent.swift), [`PersistentStorageKey`](Sources/Modules/Foundation/Models/Public/Namespaces/PersistentStorageKey.swift)), async work coalescing ([`Coalescer`](Sources/Modules/Foundation/Models/Public/Coalescers/Coalescer.swift), [`SingleSlotCoalescer`](Sources/Modules/Foundation/Models/Public/Coalescers/SingleSlotCoalescer.swift)), various property wrappers, [`AppConstants`](Sources/Modules/Foundation/Constants/AppConstants.swift), [`CoreKit`](Sources/Modules/Foundation/Services/Public/CoreKit/CoreKit.swift), UI components, view modifiers, and extensions. |
 | **Reducer** | The [`Reducer`](Sources/Modules/Reducer/Protocols/Reducer.swift) protocol, [`ViewModel`](Sources/Modules/Reducer/Models/ViewModel.swift), [`Reduce`](Sources/Modules/Reducer/Models/Reduce.swift), and [`ReducerBuilder`](Sources/Modules/Reducer/Models/ReducerBuilder.swift) for unidirectional state management. |
 | **Effect** | The [`Effect`](Sources/Modules/Effect/Public/Effect.swift) type and [`Send`](Sources/Modules/Effect/Public/Send.swift) callback for describing asynchronous work, including cancellation and merge support. |
 | **Dependency Injection** | The [`@Dependency`](Sources/Modules/Dependency%20Injection/Models/Dependency.swift) and [`@ObservedDependency`](Sources/Modules/Dependency%20Injection/Models/ObservedDependency.swift) property wrappers, [`DependencyKey`](Sources/Modules/Dependency%20Injection/Protocols/DependencyKey.swift) protocol, [`DependencyValues`](Sources/Modules/Dependency%20Injection/Services/Public/DependencyValues.swift) container, and scope propagation. |
@@ -987,6 +1014,25 @@ Pre-release builds (any milestone before `generalRelease`) automatically include
 #### Build-Info Overlay
 
 A persistent banner displays the build number, version, and milestone. It can be toggled through Developer Mode and is managed automatically by the subsystem.
+
+#### Package Versions
+
+AppSubsystem reports the version that each of the app's Swift package dependencies resolves to. In the build-info overlay, tap the build-info button, choose **View Build Information**, and then choose **Package Versions**. The alert lists each package by name with its version. A package that resolves to a branch or to a specific commit appears with the first seven characters of its commit identifier instead.
+
+To read the same values in code, resolve `resolvedPackages` through the dependency system. Each [`ResolvedPackage`](Sources/Modules/Foundation/Models/Public/ResolvedPackage.swift) provides the package's `identity`, `name`, `location`, `version`, and `revision`, along with a `displayVersion` that describes either a version or a commit:
+
+```swift
+@Dependency(\.resolvedPackages) var resolvedPackages: [ResolvedPackage]
+
+let alertKit = resolvedPackages.first { $0.identity == "alert-kit" }
+let versionString = alertKit?.displayVersion
+```
+
+The values come from the project's `Package.resolved` file, which a Run Script build phase copies into the app bundle. The bootstrap script adds this phase automatically; to add it manually, see [Embed Package Versions](#6-optional-embed-package-versions). If the app bundle does not contain the file, `resolvedPackages` is empty and the **Package Versions** button does not appear.
+
+Unlike the build-info overlay, `resolvedPackages` is available in every build, including general-release builds.
+
+> **Important:** The embedded `Package.resolved` file is part of every build of the app, and it records the location of each package the project resolves.
 
 #### Build Expiry
 

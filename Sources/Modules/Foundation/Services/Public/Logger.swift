@@ -102,10 +102,12 @@ import Translator
 /// ## Session Record
 ///
 /// Every log entry is appended to an on-disk file for the current
-/// session, accessible via ``sessionRecordFilePath``. Domains listed
-/// in ``domainsExcludedFromSessionRecord`` are omitted from this
-/// file. The session record is stored in the temporary directory and
-/// is not persisted across launches.
+/// session, accessible via ``sessionRecordFilePath``. Each entry is
+/// also appended to a separate file for its domain, accessible via
+/// ``sessionRecordFilePath(for:)``. Domains listed in
+/// ``domainsExcludedFromSessionRecord`` are omitted from both
+/// files. Session records are stored in the temporary directory
+/// and are not persisted across launches.
 ///
 /// - SeeAlso: ``LoggerDomain``, ``Exception``
 public enum Logger {
@@ -222,12 +224,12 @@ public enum Logger {
     /// The session record is a UTF-8 text file stored in the
     /// temporary directory. A new file is created for each launch and
     /// is not persisted across sessions.
-    public static let sessionRecordFilePath: URL = {
-        @Dependency(\.fileManager) var fileManager: FileManager
-        return fileManager
-            .temporaryDirectory
-            .appending(path: "\(sessionID.uuidString).txt")
-    }()
+    ///
+    /// The file contains the entries of every domain that isn't
+    /// listed in ``domainsExcludedFromSessionRecord``, and its name
+    /// ends in `_full`. To get the file that contains the entries of
+    /// a single domain, use ``sessionRecordFilePath(for:)``.
+    public static let sessionRecordFilePath: URL = sessionRecordFileURL(suffix: "full")
 
     /// Resolved once at first access and never mutated, so no lock is
     /// needed; the box only vouches for the pointer crossing isolation
@@ -251,11 +253,13 @@ public enum Logger {
 
     private static let currentTimeLastCalled = LockIsolated(Date.now)
     private static let ioLock = NSRecursiveLock()
+    private static let reportableExceptionDomains = LockIsolated([String: [LoggerDomain]]())
     private static let sessionID = UUID()
     private static let streamOpen = LockIsolated(false)
     private static let utf8BOM = Data([0xEF, 0xBB, 0xBF])
     private static let _domainsExcludedFromSessionRecord = LockIsolated([LoggerDomain]())
     private static let _filter = LockIsolated<Filter?>(nil)
+    private static let _recordedDomains = LockIsolated([LoggerDomain]())
     private static let _reportsErrorsAutomatically = LockIsolated(false)
     private static let _subscribedDomains = LockIsolated([LoggerDomain]())
 
@@ -264,8 +268,8 @@ public enum Logger {
     /// The domains whose output is excluded from the on-disk session
     /// record.
     ///
-    /// Messages logged to these domains still appear in the console
-    /// but are not written to the session record file.
+    /// Messages logged to these domains still appear in the
+    /// console, but are not written to any session record file.
     public static var domainsExcludedFromSessionRecord: [LoggerDomain] {
         _domainsExcludedFromSessionRecord.wrappedValue
     }
@@ -273,6 +277,25 @@ public enum Logger {
     /// The currently active filter, or `nil` if no filter is applied.
     public static var filter: Filter? {
         _filter.wrappedValue
+    }
+
+    /// The domains that have a session record file for the current
+    /// launch.
+    ///
+    /// A domain appears in this array after the logger writes the
+    /// domain's first entry to its session record. The array lists
+    /// domains in the order of their first entries, and omits any
+    /// domain whose session record file no longer exists.
+    ///
+    /// - SeeAlso: ``sessionRecordFilePath(for:)``
+    public static var recordedDomains: [LoggerDomain] {
+        @Dependency(\.fileManager) var fileManager: FileManager
+        return _recordedDomains.wrappedValue.filter {
+            fileManager.fileExists(
+                atPath: sessionRecordFilePath(for: $0)
+                    .path(percentEncoded: false)
+            )
+        }
     }
 
     /// A Boolean value that indicates whether reportable exceptions
@@ -378,6 +401,40 @@ public enum Logger {
         _ reportsErrorsAutomatically: Bool
     ) {
         _reportsErrorsAutomatically.wrappedValue = reportsErrorsAutomatically
+    }
+
+    // MARK: - Session Record
+
+    /// Returns the file URL of the on-disk session record for the
+    /// given domain.
+    ///
+    /// The session record is a UTF-8 text file stored in the
+    /// temporary directory. A new file is created for each launch and
+    /// is not persisted across sessions.
+    ///
+    /// The file contains only the entries logged to the given
+    /// domain, and its name ends in an underscore followed by the
+    /// domain's identifier. The logger creates the file when it
+    /// writes the domain's first entry, so the file doesn't exist
+    /// for a domain that has no entries or that is listed in
+    /// ``domainsExcludedFromSessionRecord``. To determine which
+    /// domains have a file, use ``recordedDomains``.
+    ///
+    /// - Important: A domain whose identifier is `full` shares its
+    ///   file with ``sessionRecordFilePath``.
+    ///
+    /// - Parameter domain: The domain whose session record to
+    ///   locate.
+    ///
+    /// - Returns: The file URL of the domain's session record.
+    public static func sessionRecordFilePath(for domain: LoggerDomain) -> URL {
+        sessionRecordFileURL(suffix: domain.rawValue)
+    }
+
+    static func sessionRecordDomains(
+        forExceptionWithID exceptionID: String
+    ) -> [LoggerDomain] {
+        reportableExceptionDomains.wrappedValue[exceptionID] ?? []
     }
 
     // MARK: - Logging
@@ -586,6 +643,14 @@ public enum Logger {
 
         if let filterFileNames = _filter.wrappedValue?.fileNames {
             guard filterFileNames.contains(fileName) else { return false }
+        }
+
+        if exception.isReportable {
+            reportableExceptionDomains.projectedValue.withValue {
+                let domains = $0[exception.id] ?? []
+                guard !domains.contains(domain) else { return }
+                $0[exception.id] = domains + [domain]
+            }
         }
 
         defer { // NIT: Should showAlertIfNeeded() be moved up past the filter logic?
@@ -900,6 +965,30 @@ public enum Logger {
         )
     }
 
+    private static func append(
+        _ data: Data,
+        toFileAt fileURL: URL
+    ) {
+        do {
+            let fileHandle = try FileHandle(forWritingTo: fileURL)
+            defer { try? fileHandle.close() }
+
+            try fileHandle.seekToEnd()
+            try fileHandle.write(contentsOf: data)
+        } catch let error as NSError
+            where error.code == NSFileNoSuchFileError &&
+            error.domain == NSCocoaErrorDomain {
+            var initialData = utf8BOM
+            initialData.append(data)
+            try? initialData.write(
+                to: fileURL,
+                options: .atomic
+            )
+        } catch {
+            return
+        }
+    }
+
     private static func canLog(to domain: LoggerDomain) -> Bool {
         @Dependency(\.build) var build: Build
         guard build.loggingEnabled,
@@ -951,24 +1040,27 @@ public enum Logger {
             .contains(domain),
             let data = (addPrecedingNewline ? "\n\(text)" : text).data(using: .utf8) else { return }
 
-        do {
-            let fileHandle = try FileHandle(forWritingTo: sessionRecordFilePath)
-            defer { try? fileHandle.close() }
+        append(
+            data,
+            toFileAt: sessionRecordFilePath
+        )
 
-            try fileHandle.seekToEnd()
-            try fileHandle.write(contentsOf: data)
-        } catch let error as NSError
-            where error.code == NSFileNoSuchFileError &&
-            error.domain == NSCocoaErrorDomain {
-            var initialData = utf8BOM
-            initialData.append(data)
-            try? initialData.write(
-                to: sessionRecordFilePath,
-                options: .atomic
-            )
-        } catch {
-            return
+        append(
+            data,
+            toFileAt: sessionRecordFilePath(for: domain)
+        )
+
+        _recordedDomains.projectedValue.withValue {
+            guard !$0.contains(domain) else { return }
+            $0.append(domain)
         }
+    }
+
+    private static func sessionRecordFileURL(suffix: String) -> URL {
+        @Dependency(\.fileManager) var fileManager: FileManager
+        return fileManager
+            .temporaryDirectory
+            .appending(path: "\(sessionID.uuidString)_\(suffix).txt")
     }
 
     private static func showAlert(

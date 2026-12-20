@@ -42,7 +42,8 @@ import AlertKit
 /// Each composed message may include:
 ///
 /// - **Logger session record** – the full log output for the current
-///   session.
+///   session. An error report also includes the session record of
+///   each domain the error was logged to.
 /// - **Metadata** – a JSON file containing the build SKU, bundle
 ///   version, device model, OS version, connection status, and (when
 ///   applicable) error details.
@@ -67,23 +68,6 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
 
     private var bundleVersionString: String {
         "\(build.milestone == .generalRelease ? build.finalName : build.codeName) (\(build.bundleVersion))"
-    }
-
-    private var loggerSessionRecordAttachment: MailComposer.AttachmentData? {
-        let loggerSessionRecordFilePathString = Logger.sessionRecordFilePath.path()
-
-        guard let loggerSessionRecordData = fileManager.contents(atPath: loggerSessionRecordFilePathString),
-              let loggerSessionRecordFileName = loggerSessionRecordFilePathString
-              .components(separatedBy: "/")
-              .last?
-              .components(separatedBy: ".")
-              .first else { return nil }
-
-        return .init(
-            loggerSessionRecordData,
-            fileName: "logger_session_\(loggerSessionRecordFileName).txt",
-            mimeType: "text/plain"
-        )
     }
 
     // MARK: - Init
@@ -179,9 +163,15 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
                 bodyTuple = (bodyHTML, true)
             }
 
-            var attachments: [MailComposer.AttachmentData] = []
-            if let loggerSessionRecordAttachment {
-                attachments.append(loggerSessionRecordAttachment)
+            var sessionRecordFilePaths = [Logger.sessionRecordFilePath]
+            if let error {
+                sessionRecordFilePaths += Logger
+                    .sessionRecordDomains(forExceptionWithID: error.id)
+                    .map { Logger.sessionRecordFilePath(for: $0) }
+            }
+
+            var attachments = sessionRecordFilePaths.compactMap {
+                loggerSessionRecordAttachment(at: $0)
             }
 
             if let reportMetadataAttachment = reportMetadataAttachment(error) {
@@ -253,6 +243,20 @@ public struct ReportDelegate: @MainActor AlertKit.ReportDelegate, Sendable {
                 prompt: prompt
             )
         }
+    }
+
+    private func loggerSessionRecordAttachment(
+        at fileURL: URL
+    ) -> MailComposer.AttachmentData? {
+        guard let loggerSessionRecordData = fileManager.contents(
+            atPath: fileURL.path(percentEncoded: false)
+        ) else { return nil }
+
+        return .init(
+            loggerSessionRecordData,
+            fileName: "logger_session_\(fileURL.lastPathComponent)",
+            mimeType: "text/plain"
+        )
     }
 
     private func onComposeFinished(

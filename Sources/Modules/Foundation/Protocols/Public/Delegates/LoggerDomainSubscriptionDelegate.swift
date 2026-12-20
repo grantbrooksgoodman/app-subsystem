@@ -40,7 +40,7 @@ public extension AppSubsystem.Delegates {
         /// session record.
         ///
         /// Messages logged to these domains still appear in the
-        /// console, but are not written to the session record file.
+        /// console, but are not written to any session record file.
         var domainsExcludedFromSessionRecord: [LoggerDomain] { get }
 
         /// The domains the logger subscribes to at launch.

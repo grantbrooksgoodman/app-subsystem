@@ -215,35 +215,6 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
             )
         }()
 
-        private static let viewLoggerSessionRecordAction: DevModeAction = {
-            @Sendable
-            func viewLoggerSessionRecord() {
-                Task { @MainActor in
-                    @Dependency(\.quickViewer) var quickViewer: QuickViewer
-                    do throws(Exception) {
-                        try quickViewer.preview(
-                            filesAtPaths: [Logger.sessionRecordFilePath.path()],
-                            embedded: true
-                        )
-                    } catch {
-                        Logger.log(
-                            error,
-                            with: .toast
-                        )
-                    }
-                }
-            }
-
-            return .init(
-                title: "View Logger Session Record",
-                iconConfiguration: .init(
-                    backgroundColor: .gray,
-                    overlay: .symbol(name: "doc.text.fill")
-                ),
-                perform: viewLoggerSessionRecord
-            )
-        }()
-
         private static var changeThemeAction: DevModeAction {
             let themeActions: [DevModeAction] = MainActor.assumeIsolated {
                 let currentThemeHash = ThemeService.currentTheme.encodedHash
@@ -561,6 +532,74 @@ extension DevModeAction { // swiftlint:disable:next type_body_length
                 ),
                 interaction: .switch(isOn: isTimebombActive),
                 perform: toggleTimebomb
+            )
+        }
+
+        private static var viewLoggerSessionRecordAction: DevModeAction {
+            @Sendable
+            func viewSessionRecord(at fileURL: URL) {
+                Task { @MainActor in
+                    @Dependency(\.quickViewer) var quickViewer: QuickViewer
+                    do throws(Exception) {
+                        try quickViewer.preview(
+                            filesAtPaths: [fileURL.path()],
+                            embedded: true
+                        )
+                    } catch {
+                        Logger.log(
+                            error,
+                            with: .toast
+                        )
+                    }
+                }
+            }
+
+            let iconConfiguration = SquareIconView.Configuration(
+                backgroundColor: .gray,
+                overlay: .symbol(name: "doc.text.fill")
+            )
+
+            let domains = Logger.recordedDomains.sorted {
+                $0.rawValue < $1.rawValue
+            }
+
+            guard domains.contains(where: { $0 != .general }) else {
+                return .init(
+                    title: "View Logger Session Record",
+                    iconConfiguration: iconConfiguration
+                ) {
+                    viewSessionRecord(at: Logger.sessionRecordFilePath)
+                }
+            }
+
+            let fullAction = DevModeAction(
+                title: "Full",
+                iconConfiguration: iconConfiguration
+            ) {
+                viewSessionRecord(at: Logger.sessionRecordFilePath)
+            }
+
+            let domainActions: [DevModeAction] = domains.map { domain in
+                .init(
+                    title: domain
+                        .rawValue
+                        .camelCaseToHumanReadable
+                        .capitalized,
+                    iconConfiguration: .init(
+                        backgroundColor: .blue,
+                        overlay: .symbol(name: "tag.fill")
+                    )
+                ) {
+                    viewSessionRecord(
+                        at: Logger.sessionRecordFilePath(for: domain)
+                    )
+                }
+            }
+
+            return .init(
+                title: "View Logger Session Records",
+                iconConfiguration: iconConfiguration,
+                destination: [fullAction] + domainActions
             )
         }
     }

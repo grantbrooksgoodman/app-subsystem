@@ -1009,6 +1009,8 @@ Logger.log(
 )
 ```
 
+Each session record entry is written to two files in the temporary directory: the full session record at `Logger.sessionRecordFilePath`, whose name ends in `_full`, and a record for the entry's domain at `Logger.sessionRecordFilePath(for:)`, whose name ends in an underscore followed by the domain's identifier. `Logger.recordedDomains` lists the domains that have a session record file. Error reports attach the full session record along with the record of each domain the error was logged to.
+
 Any log call can optionally surface a runtime issue in Xcode by passing `showRuntimeWarning: true`. Runtime issues appear in the issue navigator alongside compiler warnings and errors, making them useful for flagging conditions that merit attention during development.
 
 > **Note:** Runtime issues are not visible when the `OS_ACTIVITY_MODE` environment variable is set to `disable`.

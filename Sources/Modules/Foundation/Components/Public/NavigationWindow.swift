@@ -33,7 +33,8 @@ import ComponentKit
 /// ```
 ///
 /// The view applies the app's accent color to the navigation
-/// bar automatically.
+/// bar automatically, and presents its content in a single
+/// column at every width.
 ///
 /// - SeeAlso: ``Toolbar``, ``Toolbar/Item``,
 ///   ``Toolbar/TitleConfiguration``
@@ -99,6 +100,7 @@ public struct NavigationWindow: View {
                 }
         }
         .accentColor(Color.accent)
+        .navigationViewStyle(.stack)
         .ifLet(
             toolbarBackgroundColor
         ) { navigationView, toolbarBackgroundColor in

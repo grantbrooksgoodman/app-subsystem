@@ -567,13 +567,14 @@ echo ""
 # Python script so the file is read and written atomically. Python 3
 # ships with Xcode Command Line Tools on macOS.
 #
-# The script performs four operations:
+# The script performs five operations:
 #
 #   1. Adjust build settings (sandboxing, plist generation, plist path,
 #      supported platforms).
 #   2. Add the "Stamp Build Date" run-script build phase.
-#   3. Exclude Info.plist from the target's synchronized folder.
-#   4. Add the AppSubsystem Swift Package dependency.
+#   3. Add the "Embed Package Versions" run-script build phase.
+#   4. Exclude Info.plist from the target's synchronized folder.
+#   5. Add the AppSubsystem Swift Package dependency.
 #
 # The project file is edited as a JSON document and then handed to
 # xcodebuild, which rewrites it in Xcode's canonical layout.
@@ -696,7 +697,8 @@ build_phases = target.setdefault("build-phases", [])
 # Five settings must be configured:
 #
 #   ENABLE_USER_SCRIPT_SANDBOXING = NO
-#       Allows the run-script build phase to write to the Info.plist.
+#       Allows the run-script build phases to write to the Info.plist
+#       and to read the project's Package.resolved file.
 #
 #   GENERATE_INFOPLIST_FILE = NO
 #       Tells Xcode to use the hand-authored Info.plist rather than
@@ -797,7 +799,7 @@ if existing_build_phase is not None:
     output_paths = existing_build_phase.setdefault("output-paths", [])
 
     if build_phase_output_path in output_paths:
-        log_skipped("Run Script build phase (already exists)")
+        log_skipped(f"Run Script build phase ({build_phase_name} already exists)")
     else:
         output_paths.append(build_phase_output_path)
         log_updated("Run Script build phase (declared Info.plist as an output)")
@@ -844,7 +846,63 @@ else:
 
 
 # ===================================================================
-# 3. Exclude Info.plist from the Synchronized Folder
+# 3. Run Script Build Phase ("Embed Package Versions")
+# ===================================================================
+#
+# This build phase copies the project's Package.resolved file into the
+# app bundle on every compile. AppSubsystem reads the embedded file at
+# runtime to report the version, or the commit, that each of the
+# project's package dependencies resolves to.
+#
+# Xcode writes Package.resolved inside the project bundle when it
+# resolves the project's package dependencies. If the file is absent,
+# the script removes any copy that a previous build embedded.
+
+package_versions_build_phase_name = "Embed Package Versions"
+
+has_package_versions_build_phase = any(
+    isinstance(build_phase, dict)
+    and build_phase.get("name") == package_versions_build_phase_name
+    for build_phase in build_phases
+)
+
+if has_package_versions_build_phase:
+    log_skipped(
+        f"Run Script build phase ({package_versions_build_phase_name} already exists)"
+    )
+else:
+    package_versions_shell_script_source = (
+        "#!/bin/bash\n"
+        "\n"
+        "set -e\n"
+        'RESOLVED="$PROJECT_FILE_PATH/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"\n'
+        'RESOURCES="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"\n'
+        "\n"
+        "# Embed resolved package versions\n"
+        'if [[ -f "$RESOLVED" ]]; then\n'
+        '  mkdir -p "$RESOURCES"\n'
+        '  cp -f "$RESOLVED" "$RESOURCES/Package.resolved"\n'
+        "else\n"
+        '  rm -f "$RESOURCES/Package.resolved"\n'
+        "fi\n"
+    )
+
+    build_phases.append({
+        "kind": "script",
+        "name": package_versions_build_phase_name,
+        "output-paths": [
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Package.resolved",
+        ],
+        "run-on-every-build": True,
+        "shell": "/bin/bash",
+        "script": package_versions_shell_script_source.split("\n"),
+    })
+
+    log_created(f"Run Script build phase ({package_versions_build_phase_name})")
+
+
+# ===================================================================
+# 4. Exclude Info.plist from the Synchronized Folder
 # ===================================================================
 #
 # The target's source folder is synchronized with the file system, so
@@ -896,7 +954,7 @@ else:
 
 
 # ===================================================================
-# 4. Add AppSubsystem Swift Package Dependency
+# 5. Add AppSubsystem Swift Package Dependency
 # ===================================================================
 
 repository_url = "https://github.com/grantbrooksgoodman/app-subsystem"
